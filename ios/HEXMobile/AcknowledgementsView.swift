@@ -150,6 +150,12 @@ struct AcknowledgementsView: View {
             """
         ),
         Entry(
+            title: "Romanian word data",
+            body: """
+            Romanian keyboard language model (ro.hextm), a 70/30 blend of two models. The first: word frequencies from FrequencyWords by Hermit Dave (OpenSubtitles 2018, https://github.com/hermitdave/FrequencyWords), Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and words and word pairs from Tatoeba's Romanian sentences (https://tatoeba.org), Creative Commons Attribution 2.0 France (https://creativecommons.org/licenses/by/2.0/fr/). The second: word and word-pair counts from the Leipzig Corpora Collection's downloadable Romanian corpora (ron_news_2015, 2019, 2020, 2022 and 2024, ron_newscrawl_2011 and 2015, ron-ro_web_2015, 1M sentences each), Leipzig University and the Saxon Academy of Sciences and Humanities in Leipzig: D. Goldhahn, T. Eckart and U. Quasthoff, LREC 2012, https://wortschatz-leipzig.de/en/download, Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: read cedilla ş ţ as comma-below ș ț, left out sentences typed without diacritics and spellings without diacritics of a much commoner marked word or that the LibreOffice ro_RO Hunspell dictionary rejects (used only to check, not shipped), kept clitics on their host with the hyphen (într-o, s-a), selected informative pairs, interpolated the two models' probabilities and quantized them into HXTM v3. ro.hextm is shared under the same Attribution-ShareAlike 4.0 licence.
+            """
+        ),
+        Entry(
             title: "English key calibration",
             body: """
             English key calibration (en.hxkg) is fitted from the training splits of \

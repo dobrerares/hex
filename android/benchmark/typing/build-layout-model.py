@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build German, French, Italian, Bokmål and Portuguese HXTM v3 files with the shared iOS count reader / model writer.
-    python3 build-layout-model.py {de|fr|it|nb|pt} SOURCE_CACHE OUTPUT.hextm
+"""Build German, French, Italian, Bokmål, Portuguese and Romanian HXTM v3 files with the shared iOS count reader / model writer.
+    python3 build-layout-model.py {de|fr|it|nb|pt|ro} SOURCE_CACHE OUTPUT.hextm
 German, French and Italian: every untagged Google Books v3 shard of the language, 1980–2019,
 spellings from the corpus alone (no second dictionary). French and Italian keep elided forms
 as the books' tokens have them ("c'est", "l'homme", "dell'anno"), the apostrophe only between
@@ -8,7 +8,10 @@ letters. Bokmål: NB N-gram 2026 digibok, language nob, same years, filtered by 
 full forms. Portuguese (Brazil): the Leipzig Corpora Collection's news downloads, each sentence
 given to Brazil or Portugal by its site, and ParlaIbero's Brazilian plenary record, the files
 pt-inputs.tsv pins; spellings from the Brazilian counts alone, less those the 1990 agreement retired
-and plain spellings of a much commoner marked word, plus pt-extra-words.tsv.
+and plain spellings of a much commoner marked word, plus pt-extra-words.tsv. Romanian: the Leipzig
+Corpora Collection's Romanian news and web downloads ro-inputs.tsv pins, cedilla ş ţ read as ș ț,
+sentences typed without marks and plain spellings of a much commoner marked word left out, clitics
+kept on their host with the hyphen ("într-o", "s-a").
 """
 import collections
 import concurrent.futures
@@ -576,8 +579,216 @@ def portuguese(work, out):
     builder.write_model("pt", vocab, total, pairs, str(out))
 
 
+# Romanian. Google Books has no Romanian. Words and word pairs come from the Leipzig Corpora
+# Collection's downloadable Romanian news and web corpora (CC BY 4.0; its website and API are
+# CC BY-NC and are not used), which ro-inputs.tsv pins: URL, fetch date, size and SHA-256.
+RO_INPUTS = Path(__file__).resolve().with_name("ro-inputs.tsv")
+# The hyphen is a letter of the model, as English's apostrophe is: the clitics are written onto
+# their host ("într-o", "s-a", "nu-mi", "spune-mi"), and the decoder puts it in for free, never typed
+# (TypingDecoder treats the hyphen as Romanian's joiner, the apostrophe's place in English).
+RO_LETTERS = "abcdefghijklmnopqrstuvwxyzâîășț-"
+builder.LETTERS["ro"] = RO_LETTERS
+builder.MAX_WORDS["ro"] = 100_000
+# Cedilla ş and ţ (the legacy encoding most older Romanian text uses) are the comma-below ș and ț
+# the keyboard types; ã is an old mis-encoding of ă.
+RO_NORMALIZE = str.maketrans({"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț", "ã": "ă", "Ã": "Ă"})
+RO_MARKED = set("ăâîșțĂÂÎȘȚ")
+RO_TOKEN = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|[^\w\s]|\d+")
+RO_WORD = re.compile(r"[a-zâîășț]+")
+# A hyphenated run is one word when a side is a clitic or a short form ("într-o", "s-a", "nu-mi",
+# "l-am", "dă-mi"); otherwise it is two words typed with a hyphen key ("Cluj-Napoca", "social-democrat").
+RO_CLITIC = 3
+# The only one-letter words; any other letter alone is an initial or an abbreviation.
+RO_ONE_LETTER = {"a", "o", "e", "i", "ș"}
+# The fewest times a pair is seen to be kept.
+RO_MIN_PAIR = 5
+# A sentence this many words long with no ă â î ș ț is Romanian typed without its marks (older
+# sites wrote it so): its "si", "sa" and "in" would count against "și", "să" and "în".
+RO_PLAIN_SENTENCE = 6
+# A plain spelling at least this many times rarer than its marked twin is left out ("si" beside
+# "și", "sa" beside "să" stays: it is "his"), Polish's and Portuguese's rule.
+RO_TWIN_RATIO = 20
+
+
+def ro_inputs(work):
+    rows = [line.split("\t") for line in RO_INPUTS.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")]
+    folder = Path(work) / "inputs"
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, url, _, size, digest, _ in rows:
+        path = folder / name
+        if not path.exists():
+            subprocess.run(["curl", "-sSfL", "-A", "Mozilla/5.0", "--retry", "8", "--retry-all-errors",
+                            "-o", str(path) + ".part", url], check=True)
+            Path(str(path) + ".part").replace(path)
+        h = hashlib.sha256()
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        if path.stat().st_size != int(size) or h.hexdigest() != digest:
+            raise ValueError(f"{path}: {path.stat().st_size} bytes, SHA-256 {h.hexdigest()}; ro-inputs.tsv says {size}, {digest}")
+        paths.append(path)
+    return paths
+
+
+def ro_words_of(token):
+    """A lowercase token as the words it stands for: one, or a hyphenated run split where neither
+    side is a clitic. Nil when it isn't Romanian letters."""
+    key = token.lower()
+    if "-" not in key:
+        return [key] if RO_WORD.fullmatch(key) else None
+    parts = key.split("-")
+    if not all(RO_WORD.fullmatch(p) for p in parts):
+        return None
+    if len(parts) <= 3 and len(key) <= 32 and any(len(p) <= RO_CLITIC for p in parts):
+        return [key]
+    return parts
+
+
+def ro_count(job):
+    """One archive's words (all uses) and word pairs, sorted to WORK/ro/NAME.uni and NAME.bi. A
+    pair may span a comma, which people typing leave out; a sentence repeated across archives is
+    counted in the first only (`seen` holds the hashes the earlier archives counted)."""
+    path, folder = job
+    name = path.name[:-len(".tar.gz")]
+    uni_path, bi_path = folder / (name + ".uni"), folder / (name + ".bi")
+    hashes_path = folder / (name + ".hashes")
+    if bi_path.exists():
+        return name
+    uni, pairs = collections.Counter(), collections.Counter()
+    hashes, stats = [], collections.Counter()
+    with tarfile.open(path, "r:gz") as t:
+        for m in t:
+            if not m.name.endswith("-sentences.txt"):
+                continue
+            for line in io.TextIOWrapper(t.extractfile(m), encoding="utf-8", errors="replace"):
+                p = line.rstrip("\n").split("\t", 1)
+                if len(p) < 2:
+                    continue
+                text = unicodedata.normalize("NFC", p[1]).translate(RO_NORMALIZE)
+                hashes.append(int.from_bytes(hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest(), "little"))
+                tokens = RO_TOKEN.findall(text)
+                stats["sentences"] += 1
+                if sum(t[0].isalpha() for t in tokens) >= RO_PLAIN_SENTENCE and not any(c in RO_MARKED for c in text):
+                    stats["plain"] += 1
+                    continue
+                prev = None
+                for t in tokens:
+                    if t == ",":
+                        continue
+                    words = ro_words_of(t) if t[0].isalpha() else None
+                    if words is None:
+                        prev = None
+                        continue
+                    for w in words:
+                        uni[w] += 1
+                        if prev is not None:
+                            pairs[prev + " " + w] += 1
+                        prev = w
+    with uni_path.open("w", encoding="utf-8") as f:
+        for k, n in uni.items():
+            f.write(f"{k}\t{n}\n")
+    with hashes_path.open("w") as f:
+        json.dump({"hashes": hashes, "stats": stats}, f)
+    with (folder / (name + ".bi.part")).open("w", encoding="utf-8") as f:
+        for k in sorted(pairs):
+            f.write(f"{k}\t{pairs[k]}\n")
+    (folder / (name + ".bi.part")).replace(bi_path)
+    return name
+
+
+def romanian_counts(work, workers=4):
+    """Every pinned archive counted once into WORK/ro (cached): one .uni and one sorted .bi each.
+    Repeated sentences across archives are rare enough in Leipzig's 1M samples to keep; stats.json
+    says how many sentences were left out as typed without marks."""
+    import multiprocessing
+    folder = Path(work) / "ro"
+    folder.mkdir(parents=True, exist_ok=True)
+    archives = ro_inputs(work)
+    with multiprocessing.Pool(workers) as pool:
+        names = pool.map(ro_count, [(p, folder) for p in archives], chunksize=1)
+    stats = {}
+    for n in names:
+        stats[n] = json.loads((folder / (n + ".hashes")).read_text())["stats"]
+    (folder / "stats.json").write_text(json.dumps(stats, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return folder, names
+
+
+def ro_fold(word):
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+
+
+def ro_marks(word):
+    return sum(a != b for a, b in zip(word, ro_fold(word)))
+
+
+def romanian(work, out):
+    import heapq
+    folder, names = romanian_counts(work)
+    counts, total = collections.Counter(), 0
+    for n in names:
+        for line in open(folder / (n + ".uni"), encoding="utf-8"):
+            k, c = line.rstrip("\n").split("\t")
+            counts[k] += int(c)
+    total = sum(counts.values())
+    words = {w: c for w, c in counts.items()
+             if c >= 3 and len(w) <= 32 and (len(w) > 1 or w in RO_ONE_LETTER)
+             and not w.startswith("-") and not w.endswith("-")}
+    best = {}
+    for w, c in words.items():
+        f = ro_fold(w)
+        if c > best.get(f, (0, ""))[0]:
+            best[f] = (c, w)
+    twins = {w for w, c in words.items()
+             if best[ro_fold(w)][0] >= RO_TWIN_RATIO * c and ro_marks(w) < ro_marks(best[ro_fold(w)][1])}
+    words = {w: c for w, c in words.items() if w not in twins}
+    # A plain spelling whose marked twin is at least as common, and which Hunspell's ro_RO rejects
+    # both lowercase and capitalised, is the marked word typed without its marks ("multumesc",
+    # "dupa", "stiu"): left out so the keyboard puts them back. A name or loanword Hunspell lacks
+    # ("bulgaria") is kept by its capital; a real word ("sa", "fata") by Hunspell.
+    rejected = set()
+    dic = Path(work) / "hunspell" / "ro_RO"
+    if dic.with_suffix(".dic").exists():
+        plain = [w for w, c in words.items() if not ro_marks(w) and "-" not in w
+                 and best[ro_fold(w)][1] != w and best[ro_fold(w)][0] >= c]
+        def misspelt(ws):
+            out = subprocess.run(["hunspell", "-d", str(dic), "-l"], input="\n".join(ws) + "\n",
+                                 capture_output=True, text=True, check=True).stdout.split()
+            return set(out)
+        low = misspelt(plain)
+        cap = misspelt([w.capitalize() for w in low])
+        rejected = {w for w in low if w.capitalize() in cap}
+        words = {w: c for w, c in words.items() if w not in rejected}
+    else:
+        print(f"no {dic}.dic: plain spellings Hunspell would reject are kept", flush=True)
+    kept = sorted(words, key=lambda w: (-words[w], w))[: builder.MAX_WORDS["ro"]]
+    vocab = {w: words[w] for w in kept}
+    pairs = {}
+    files = [open(folder / (n + ".bi"), encoding="utf-8") for n in names]
+    key, run = None, 0
+    def flush():
+        if key is not None and run >= RO_MIN_PAIR:
+            a, b = key.split(" ")
+            if a in vocab and b in vocab:
+                pairs[key.encode("utf-8")] = run
+    for line in heapq.merge(*files, key=lambda l: l.split("\t", 1)[0]):
+        k, c = line.rstrip("\n").split("\t")
+        if k != key:
+            flush()
+            key, run = k, 0
+        run += int(c)
+    flush()
+    for f in files:
+        f.close()
+    print(f"Romanian: {total:,} words counted, {len(words):,} spellings kept ({len(twins):,} plain twins and "
+          f"{len(rejected):,} unmarked misspellings left out), {len(vocab):,} in the model, {len(pairs):,} pairs", flush=True)
+    builder.MIN_PAIR = 0
+    builder.write_model("ro", vocab, total, pairs, str(out))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in ("de", "fr", "it", "nb", "pt"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("de", "fr", "it", "nb", "pt", "ro"):
         sys.exit(__doc__)
     lang, work, out = sys.argv[1:]
     if lang in ("de", "fr", "it"):
@@ -586,5 +797,7 @@ if __name__ == "__main__":
             refine(lang, work, out)
     elif lang == "pt":
         portuguese(work, out)
+    elif lang == "ro":
+        romanian(work, out)
     else:
         norwegian(Path(work), Path(out))

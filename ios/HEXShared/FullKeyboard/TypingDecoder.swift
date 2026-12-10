@@ -66,7 +66,10 @@ nonisolated final class TypingDecoderModel: @unchecked Sendable {
         self.codes = codes
         self.characters = characters
         self.baseCodes = baseCodes
-        self.apostropheCode = codes["'"]
+        // The letter the decoder puts in for free and the keys never type: English's apostrophe
+        // ("dont" reads "don't"), or Romanian's hyphen, which joins a clitic to its host ("intro"
+        // reads "într-o", "sa" reads "s-a"); no model has both.
+        self.apostropheCode = codes["'"] ?? codes["-"]
         self.wordCount = words
         self.bigramCount = bigrams
         self.offsetsAt = offsetsAt

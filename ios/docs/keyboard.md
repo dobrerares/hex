@@ -246,7 +246,7 @@ with Autocorrect on). Stored as `experiments.spatialAutocorrect` from when it wa
 experiment off by default: unset or true is on, false off, so testers who turned it
 off keep it off. A noisy-channel decoder
 (`TypingDecoder`) replaces `UITextChecker`'s one-edit guesses on space and in the
-strip for English, Spanish, French (France), Polish, Italian, Portuguese and Norwegian Bokmål:
+strip for English, Spanish, French (France), Polish, Italian, Portuguese, Norwegian Bokmål and Română:
 each tap is scored against every letter with a 2D
 Gaussian around the key (shifted by Learn how I type's tap offsets when it has 20
 or more taps on a letter), words are found with a beam search over a memory-mapped
@@ -288,7 +288,7 @@ scattered over the model's list (`TypingDecoder.tieOrder`), so it is as arbitrar
 before but the same every time. The list's own order would be the same every time too,
 but always keeps the words that sort first ("toma" over "tomo").
 Shortcuts, learned fixes, contractions, and words you kept still come first. Other
-layouts (Svenska, Deutsch, Français (Canada), Français (Suisse), Română, Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
+layouts (Svenska, Deutsch, Français (Canada), Français (Suisse), Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
 engine in their own language, and Srpski (no iOS dictionary) none, never the English
 model, except as bilingual autocorrect's second language (below). The
 models (`HEXKeyboard/TypingModel/en.hextm` and `es.hextm`, about 3.6 MB each) are
@@ -593,6 +593,20 @@ them as words). An expression is blocked only as the pair ("blow job"), never it
 alone. A word it may not offer, typed in full, is never corrected (as on Android); your own `UILexicon` words
 (Contacts names, text replacements) are always offered.
 
+## Romanian typing model (this fork)
+
+Română has a typing model of its own (`HEXKeyboard/TypingModel/ro.hextm`), so it gets Spatial
+autocorrect and Swipe typing as English does, and bilingual autocorrect with English reads both
+languages with their own models. It is a 70/30 blend (`android/benchmark/typing/blend-hextm.py`)
+of a conversational model (FrequencyWords OpenSubtitles frequencies and Tatoeba sentences) and a
+news model (`build-layout-model.py ro`, the Leipzig Romanian corpora). Spellings without diacritics
+that only stand for a marked word ("si", "dupa", "stiu", "multumesc") are not in it, so the decoder
+reads them as "și", "după", "știu", "mulțumesc"; real words ("sa", "ca", "fata") stay and the word
+before decides. Clitics are words of their own with the hyphen ("într-o", "s-a", "nu-mi"): the
+hyphen is Romanian's free letter, as the apostrophe is English's (`TypingDecoderModel.apostropheCode`
+is the model's `'` or else its `-`), so "intro" can read as "într-o" and a swipe never visits a key
+for it.
+
 ## Swipe typing (Settings › Keyboard › Swipe typing)
 
 On by default (stored as
@@ -601,7 +615,7 @@ is on, false off, so testers who turned it off keep it off), for the
 English and Spanish layouts (every other layout keeps a drag as a slide to
 another key), and with Settings › Labs › Swipe typing in more languages on
 (`experiments.swipeMoreLanguages`, off by default) for every language with a typing
-model too: French (France), Polish, Italian, Portuguese, Norwegian Bokmål, and German while Spatial autocorrect and German
+model too: French (France), Polish, Italian, Portuguese, Norwegian Bokmål, Română, and German while Spatial autocorrect and German
 spatial autocorrect are on. Off under VoiceOver. A touch that goes down on a letter and
 travels more than a key's pitch (width plus gap) is a swipe (`SwipeTyping`): its key
 no longer types, a light trail (a shape layer, the last 0.45 s of the path) follows the finger,
@@ -1107,7 +1121,7 @@ measured in the simulator.
 
 ## Number row (full keyboard, iPhone)
 
-Settings › Keyboard › Number row (off by default,
+Settings › Keyboard › Number row (on by default in this fork,
 `settings.keyboardNumberRow`, App Group) puts 1 to 0 in a row of their own above row 1, in
 every language and posture, upright and turned. Off, nothing changes. On, the keyboard
 grows upward by the row and every row below stays on Apple's lines (iOS keeps a keyboard
@@ -1189,7 +1203,7 @@ screenshots beside Apple's; no physical iPhone run checks it.
 ## Comma and period keys (full keyboard, iPhone)
 
 Settings › Labs › Comma and
-period keys (off by default, `experiments.commaPeriodKeys`, App Group) puts a comma just
+period keys (on by default in this fork, `experiments.commaPeriodKeys`, App Group) puts a comma just
 left of the space bar and a period just right of it, both a letter wide, on the letters page
 in a plain text field. On the joined keyboard the comma starts where the bar used to start
 and the period ends where it used to end, the bar moving inward at both ends; on the Duo's

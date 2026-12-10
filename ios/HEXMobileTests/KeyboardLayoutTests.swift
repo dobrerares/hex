@@ -3892,14 +3892,14 @@ final class FullKeyboardSettingsTests: XCTestCase {
         XCTAssertNil(view.withTypedWordEmoji([literal]), "and no emoji in the strip")
     }
 
-    /// Settings › Keyboard › Number row is off by default, and `--number-row on|off` sets it.
-    func testNumberRowIsOffByDefault() throws {
+    /// Settings › Keyboard › Number row is on by default in this fork, and `--number-row on|off` sets it.
+    func testNumberRowIsOnByDefault() throws {
         let suite = "FullKeyboardSettingsTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertFalse(settings.numberRow)
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).numberRow, "without the App Group")
+        XCTAssertTrue(settings.numberRow)
+        XCTAssertTrue(FullKeyboardSettings(defaults: nil).numberRow, "without the App Group")
         settings.applyLaunchArguments(["HEX", FullKeyboardSettings.numberRowLaunchArgument, "on"])
         XCTAssertTrue(settings.numberRow)
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardNumberRow") as? Bool, true)
