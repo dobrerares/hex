@@ -1107,7 +1107,7 @@ measured in the simulator.
 
 ## Number row (full keyboard, iPhone)
 
-Settings › Keyboard › Number row (off by default,
+Settings › Keyboard › Number row (on by default,
 `settings.keyboardNumberRow`, App Group) puts 1 to 0 in a row of their own above row 1, in
 every language and posture, upright and turned. Off, nothing changes. On, the keyboard
 grows upward by the row and every row below stays on Apple's lines (iOS keeps a keyboard
@@ -1189,7 +1189,7 @@ screenshots beside Apple's; no physical iPhone run checks it.
 ## Comma and period keys (full keyboard, iPhone)
 
 Settings › Labs › Comma and
-period keys (off by default, `experiments.commaPeriodKeys`, App Group) puts a comma just
+period keys (on by default, `experiments.commaPeriodKeys`, App Group) puts a comma just
 left of the space bar and a period just right of it, both a letter wide, on the letters page
 in a plain text field. On the joined keyboard the comma starts where the bar used to start
 and the period ends where it used to end, the bar moving inward at both ends; on the Duo's

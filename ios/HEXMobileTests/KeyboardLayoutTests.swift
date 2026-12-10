@@ -3892,14 +3892,14 @@ final class FullKeyboardSettingsTests: XCTestCase {
         XCTAssertNil(view.withTypedWordEmoji([literal]), "and no emoji in the strip")
     }
 
-    /// Settings › Keyboard › Number row is off by default, and `--number-row on|off` sets it.
-    func testNumberRowIsOffByDefault() throws {
+    /// Settings › Keyboard › Number row is on by default, and `--number-row on|off` sets it.
+    func testNumberRowIsOnByDefault() throws {
         let suite = "FullKeyboardSettingsTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertFalse(settings.numberRow)
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).numberRow, "without the App Group")
+        XCTAssertTrue(settings.numberRow)
+        XCTAssertTrue(FullKeyboardSettings(defaults: nil).numberRow, "without the App Group")
         settings.applyLaunchArguments(["HEX", FullKeyboardSettings.numberRowLaunchArgument, "on"])
         XCTAssertTrue(settings.numberRow)
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardNumberRow") as? Bool, true)
@@ -3937,15 +3937,16 @@ final class FullKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "experiments.dvorakPunctuation") as? Bool, true)
     }
 
-    /// Settings › Labs › Comma and period keys is off by default, keeps its App Group
-    /// key, and `--experiment-comma-period-keys` turns it on.
-    func testCommaAndPeriodKeysAreOffByDefault() throws {
+    /// Settings › Labs › Comma and period keys is on by default, but can be turned off.
+    func testCommaAndPeriodKeysAreOnByDefault() throws {
         let suite = "FullKeyboardSettingsTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = FullKeyboardSettings(defaults: defaults)
+        XCTAssertTrue(settings.commaPeriodKeys)
+        XCTAssertTrue(FullKeyboardSettings(defaults: nil).commaPeriodKeys, "without the App Group")
+        settings.commaPeriodKeys = false
         XCTAssertFalse(settings.commaPeriodKeys)
-        XCTAssertFalse(FullKeyboardSettings(defaults: nil).commaPeriodKeys, "without the App Group")
         settings.applyLaunchArguments(["HEX", FullKeyboardSettings.commaPeriodKeysLaunchArgument])
         XCTAssertTrue(settings.commaPeriodKeys)
         XCTAssertEqual(defaults.object(forKey: "experiments.commaPeriodKeys") as? Bool, true)

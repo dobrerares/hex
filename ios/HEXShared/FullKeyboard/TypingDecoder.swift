@@ -789,12 +789,11 @@ nonisolated struct TypingDecoder: Sendable {
         return Decision(replacement: replacement, readings: Array(readings.prefix(3)), literalCost: literalCost, neuralDiagnostic: diagnostic, nearMisses: nearMisses)
     }
 
-    /// The text with acute, grave, circumflex and diaeresis marks removed (é -> e, ü -> u),
-    /// keeping ñ.
+    /// The text with supported accent marks removed (é -> e, ü -> u, ș -> s), keeping ñ.
     static func withoutAccents(_ text: String) -> String {
         let marks: ClosedRange<UInt32> = 0x300...0x308
         let scalars = text.decomposedStringWithCanonicalMapping.unicodeScalars
-            .filter { !(marks.contains($0.value) && $0.value != 0x303) }
+            .filter { !(marks.contains($0.value) && $0.value != 0x303) && $0.value != 0x326 }
         return String(String.UnicodeScalarView(scalars)).precomposedStringWithCanonicalMapping
     }
 
