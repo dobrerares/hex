@@ -240,6 +240,9 @@ extension FullKeyboardView {
         } else {
             plane.swipe?.syncWords()
         }
+        // Bilingual swipe: the second language's words too, where it swipes on its own.
+        let partner = engine.partnerLanguage.flatMap { settings.swipesIn($0) ? settings.typingModel(for: $0) : nil }
+        plane.swipe?.setPartnerModel(partner)
     }
 
     func syncSpatialAutocorrect() {

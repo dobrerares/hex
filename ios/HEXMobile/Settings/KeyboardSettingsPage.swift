@@ -129,9 +129,9 @@ struct KeyboardSettingsPage: View {
         let current = FullKeyboardSettings()
         guard current.swipeMoreLanguages else { return String(localized: "English and Spanish only") }
         guard current.spatialAutocorrect, current.germanSpatialAutocorrect else {
-            return String(localized: "English, Spanish, French and Polish")
+            return String(localized: "English, Spanish, French, Polish and Romanian")
         }
-        return String(localized: "English, Spanish, French, Polish and German")
+        return String(localized: "English, Spanish, French, Polish, Romanian and German")
     }
 
     var body: some View {
@@ -256,7 +256,7 @@ struct KeyboardSettingsPage: View {
 
                         SettingsToggleRow(
                             title: String(localized: "Spatial autocorrect"),
-                            detail: String(localized: "English, Spanish, French and Polish only"),
+                            detail: String(localized: "English, Spanish, French, Polish and Romanian only"),
                             isOn: binding(\.spatialAutocorrect)
                         )
                     }

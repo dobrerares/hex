@@ -17,7 +17,10 @@ import UIKit
 @MainActor
 final class SwipeTyping {
     private(set) var decoder: SwipeDecoder
-    private unowned let engine: FullKeyboardEngine
+    /// The second language's decoder while it swipes too (`SwipeTyping+Bilingual`); nil with one.
+    var partnerDecoder: SwipeDecoder?
+    var partnerWordsRevision = -1
+    unowned let engine: FullKeyboardEngine
     /// The light trail behind the finger; the key plane holds it above its keys.
     let trail = SwipeTrailView()
 
@@ -115,6 +118,7 @@ final class SwipeTyping {
         }
         extra.add(autocorrect.ownWords, cost: SwipeDecoder.ownWordCost, model: model)
         decoder.configureWords(neverSuggest: blocked, extraWords: extra)
+        syncPartnerWords()
     }
 
     // MARK: - Touches (from `KeyboardKeyPlaneView`)
@@ -238,10 +242,13 @@ final class SwipeTyping {
         let leftContext = engine.swipeLeftContext
         let snapshot = engine.swipeNeuralSnapshot(leftContext: leftContext)
         let limit = snapshot != nil ? SwipeNeuralBlend.candidateLimit : 8
-        let candidates = decoder.decode(
-            stroke.points.map(layout.joinedForSwipe), times: stroke.times, keys: engine.swipeKeys,
-            previous: engine.swipePreviousWord, startsSentence: engine.swipeStartsSentence, limit: limit
-        )
+        let points = stroke.points.map(layout.joinedForSwipe)
+        let keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
+        var candidates = decoder.decode(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit)
+        if let partnerDecoder {
+            let theirs = partnerDecoder.decode(points, times: stroke.times, keys: keys, previous: previous, startsSentence: startsSentence, limit: limit)
+            candidates = Self.mixed(own: candidates, partner: theirs, partnerShare: partnerShare(), limit: limit)
+        }
         let (scored, neuralDiagnostic) = rankedCandidates(
             candidates, snapshot: snapshot, recordDiagnostic: engine.typingLog != nil
         )
@@ -408,12 +415,17 @@ final class SwipeTyping {
         previewInFlight = true
         lastPreviewAt = now
         let decoder = decoder, keys = engine.swipeKeys, previous = engine.swipePreviousWord, startsSentence = engine.swipeStartsSentence
+        let partnerDecoder = partnerDecoder, share = partnerDecoder == nil ? 0 : partnerShare()
         let leftContext = engine.swipeLeftContext
         let initialSnapshot = engine.swipeNeuralSnapshot(leftContext: leftContext)
         let previewLimit = initialSnapshot != nil ? SwipeNeuralBlend.previewCandidateLimit : 3
         let points = swipe.stroke.points.map(engine.layout.joinedForSwipe), times = swipe.stroke.times, generation = generation
         Self.previewQueue.async { [weak self] in
-            let candidates = decoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)
+            var candidates = decoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)
+            if let partnerDecoder {
+                let theirs = partnerDecoder.decode(points, times: times, keys: keys, previous: previous, startsSentence: startsSentence, limit: previewLimit)
+                candidates = Self.mixed(own: candidates, partner: theirs, partnerShare: share, limit: previewLimit)
+            }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
