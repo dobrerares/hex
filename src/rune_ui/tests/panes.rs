@@ -136,51 +136,107 @@ fn settings_rows_follow_each_os() {
     assert!(!out.state.settings.clean_up_what_i_say);
 }
 
-/// The cleanup tagger reads only English, and a multilingual model left on
-/// Detect skips it: the row says it is paused instead of reading on over
-/// words it leaves as heard. Another language keeps the section's own
-/// "English only".
+/// The cleanup tagger reads only English. When it can't run, its switch
+/// shows off and disabled (the saved value stays) and, while that value is
+/// on, a note under the card says why. Auto runs it on a model that reports
+/// the language it heard.
 #[test]
-fn clean_up_says_it_is_paused_while_the_language_is_detect() {
+fn clean_up_says_why_it_cannot_run_and_disables_its_switch() {
+    use crate::transcription::models::TranscriptionModelId;
     let mut rt = runtime("output", true, TALL_SIZE);
     let description = "Removes ums and repeats, and writes numbers, emails, and links as text";
-    assert!(
-        texts_under(&rt, "clean-up-output")
-            .iter()
-            .any(|text| text == description)
-    );
-
-    rt.state.settings.transcription.language = "auto".into();
-    refresh(&mut rt);
+    let note = |rt: &Runtime<Ui>| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.path.contains("clean-up-blocked") && e.text.is_some())
+            .and_then(|e| e.text)
+    };
     let copy = texts_under(&rt, "clean-up-output");
+    assert!(copy.iter().any(|text| text == description), "{copy:?}");
     assert!(
-        copy.iter()
-            .any(|text| text == "Paused: dictation language is Detect"),
-        "{copy:?}"
+        !copy.iter().any(|text| text == "English only"),
+        "the section has no English-only label: {copy:?}"
     );
-    assert!(!copy.iter().any(|text| text == description), "{copy:?}");
+    assert!(
+        !rt.elements()
+            .into_iter()
+            .any(|e| e.path.contains("clean-up-output") && e.path.ends_with("/hint"))
+    );
+    assert_eq!(note(&rt), None);
 
+    // Blocked: the row keeps its description, the note says why, and
+    // pressing the disabled row keeps the saved value.
+    let blocked = |rt: &mut Runtime<Ui>, reason: &str| {
+        refresh(rt);
+        assert_eq!(note(rt).as_deref(), Some(reason));
+        let copy = texts_under(rt, "clean-up-output");
+        assert!(copy.iter().any(|text| text == description), "{copy:?}");
+        assert!(rt.state.settings.clean_up_what_i_say);
+        tap(rt, "clean-up-what-i-say");
+        assert!(rt.state.settings.clean_up_what_i_say, "{reason}");
+        let switch = crate::rune_ui::accessibility_tests::node(rt, "clean-up-what-i-say");
+        assert_eq!(
+            switch["description"].as_str(),
+            Some(format!("{description}. {reason}").as_str())
+        );
+    };
+
+    rt.state.settings.transcription.model = TranscriptionModelId::WhisperLargeV3Turbo;
     rt.state.settings.transcription.language = "es".into();
-    refresh(&mut rt);
-    let copy = texts_under(&rt, "clean-up-output");
-    assert!(copy.iter().any(|text| text == "English only"), "{copy:?}");
-    assert!(
-        !copy
-            .iter()
-            .any(|text| text == "Paused: dictation language is Detect")
+    blocked(&mut rt, "Only works in English. Your language is Spanish");
+
+    rt.state.settings.transcription.model = TranscriptionModelId::ParakeetV3;
+    rt.state.settings.transcription.language = "auto".into();
+    blocked(
+        &mut rt,
+        "Your model doesn't say which language it heard. Set Language to English to use it",
     );
 
-    // Off, it makes no claim either way.
+    // Russian, with a keyboard layout on Auto: a model that reports its
+    // language lets that layout's dictations be cleaned, so nothing is said
+    // while switching is on (#3767).
+    rt.state.settings.transcription.language = "ru".into();
+    let layout = crate::app_settings::KeyboardModelChoice {
+        model: TranscriptionModelId::Qwen3Asr17B,
+        language: "auto".into(),
+    };
+    let switching = &mut rt.state.settings.keyboard_model_switching;
+    switching
+        .mappings
+        .insert("com.apple.keylayout.ABC".into(), layout);
+    switching.enabled = true;
+    refresh(&mut rt);
+    assert_eq!(note(&rt), None);
+    rt.state.settings.keyboard_model_switching.enabled = false;
+    blocked(&mut rt, "Only works in English. Your language is Russian");
     rt.state.settings.transcription.language = "auto".into();
+
+    // Off, the switch stays disabled but nothing is said.
     rt.state.settings.clean_up_what_i_say = false;
     refresh(&mut rt);
-    let copy = texts_under(&rt, "clean-up-output");
-    assert!(
-        !copy
-            .iter()
-            .any(|text| text == "Paused: dictation language is Detect")
-    );
-    assert!(copy.iter().any(|text| text == description), "{copy:?}");
+    assert_eq!(note(&rt), None);
+    tap(&mut rt, "clean-up-what-i-say");
+    assert!(!rt.state.settings.clean_up_what_i_say);
+    rt.state.settings.clean_up_what_i_say = true;
+
+    // A model that reports its language runs it on Auto, and the switch works.
+    rt.state.settings.transcription.model = TranscriptionModelId::WhisperLargeV3Turbo;
+    refresh(&mut rt);
+    assert_eq!(note(&rt), None);
+    tap(&mut rt, "clean-up-what-i-say");
+    assert!(!rt.state.settings.clean_up_what_i_say);
+    tap(&mut rt, "clean-up-what-i-say");
+    assert!(rt.state.settings.clean_up_what_i_say);
+
+    // An English mode keeps it running whatever the dictation language is.
+    rt.state.settings.transcription.model = TranscriptionModelId::ParakeetV3;
+    rt.state.settings.dictation_processing.default_mode.speech =
+        Some(crate::app_settings::KeyboardModelChoice {
+            model: TranscriptionModelId::WhisperLargeV3Turbo,
+            language: "en".into(),
+        });
+    refresh(&mut rt);
+    assert_eq!(note(&rt), None);
 }
 
 #[test]
@@ -849,6 +905,28 @@ fn the_cancel_shortcut_shows_in_toggle_and_restores_escape() {
     let portal = runtime("portal-toggle-cancel", true, PANE_SIZE);
     assert!(portal.find("cancel-shortcut").is_some());
     assert!(portal.find("cancel-hotkey").is_none());
+}
+
+/// Labs › Cancel in any mode: Hold shows the cancel row too, with the key
+/// the person saved (issue 3399).
+#[test]
+fn the_cancel_shortcut_shows_in_hold_while_cancel_any_mode_is_on() {
+    use crate::app_settings::{HotkeyBinding, HotkeyKey};
+    let mut rt = runtime("mac-settings", true, PANE_SIZE);
+    assert!(rt.find("cancel-shortcut").is_none(), "Hold has no cancel");
+    rt.state.settings.labs.cancel_any_mode = true;
+    rt.state.settings.cancel_hotkey = HotkeyBinding {
+        modifiers: Default::default(),
+        key: Some(HotkeyKey {
+            code: 105,
+            label: "F13".into(),
+        }),
+    };
+    refresh(&mut rt);
+    assert!(rt.find("cancel-shortcut").is_some(), "the lab shows it");
+    assert!(rt.find("cancel-hotkey").is_some());
+    // The row offers Reset because the saved key is not Escape.
+    assert!(rt.find("restore-cancel-shortcut").is_some());
 }
 
 #[test]
@@ -1951,6 +2029,84 @@ fn meetings_rename_from_the_title_field() {
     assert!(rt.state.meetings.renaming.is_none());
 }
 
+/// Labs › Meeting tags: typing part of a tag another recording has and
+/// pressing its suggestion tags this one, and removing it untags it.
+#[test]
+fn meetings_tags_reuse_a_suggestion_and_remove_it() {
+    let mut rt = runtime("meetings", true, PANE_SIZE);
+    rt.state.settings.labs.meeting_tags = true;
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-edit-tags");
+    assert_eq!(rt.state.meetings.tagging.as_deref(), Some("preview-notes"));
+    rt.state.meetings.tag_draft = TextEdit::new("des");
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-tag-suggestion-0");
+    let tags = |list: &[&str]| list.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        asked(&rt),
+        [PlatformRequest::Meeting(MeetingRequest::SetTags {
+            id: "preview-notes".into(),
+            tags: tags(&["Anomaly Arcade", "Kickoff", "Design"]),
+        })]
+    );
+    assert_eq!(rt.state.meetings.meetings[1].tags.len(), 3);
+    assert!(rt.state.meetings.tag_draft.text.is_empty());
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-remove-tag-1");
+    assert_eq!(
+        rt.state.meetings.meetings[1].tags,
+        tags(&["Anomaly Arcade", "Design"])
+    );
+    tap(&mut rt, "meeting-tags-done");
+    assert!(rt.state.meetings.tagging.is_none());
+}
+
+/// Two quick adds and two quick removes, with no listing in between or a
+/// stale one scanned before the first save: each request builds on the one
+/// before, so no tag is lost or brought back.
+#[test]
+fn meetings_tags_back_to_back_edits_build_on_each_other() {
+    let mut rt = runtime("meetings", true, PANE_SIZE);
+    rt.state.settings.labs.meeting_tags = true;
+    let stale = rt.state.meetings.meetings.clone();
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-edit-tags");
+    let tags = |list: &[&str]| list.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
+    let sent = |rt: &Runtime<Ui>| match asked(rt).last() {
+        Some(PlatformRequest::Meeting(MeetingRequest::SetTags { tags, .. })) => tags.clone(),
+        other => panic!("expected SetTags, got {other:?}"),
+    };
+    rt.state.meetings.tag_draft = TextEdit::new("Acme");
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-tag-new");
+    // The feed's next listing was scanned before the save.
+    rt.state.meetings.adopt(Ok(stale.clone()));
+    rt.state.meetings.tag_draft = TextEdit::new("Q3 plan");
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-tag-new");
+    assert_eq!(
+        sent(&rt),
+        tags(&["Anomaly Arcade", "Kickoff", "Acme", "Q3 plan"])
+    );
+    tap(&mut rt, "meeting-remove-tag-0");
+    rt.state.meetings.adopt(Ok(stale));
+    refresh(&mut rt);
+    tap(&mut rt, "meeting-remove-tag-0");
+    assert_eq!(sent(&rt), tags(&["Acme", "Q3 plan"]));
+    assert_eq!(asked(&rt).len(), 4);
+}
+
+/// Off, the pane draws no tags and ignores a saved filter.
+#[test]
+fn meetings_tags_stay_hidden_while_the_lab_is_off() {
+    let mut rt = runtime("meetings", true, PANE_SIZE);
+    rt.state.meetings.tag_filter = Some("Kickoff".into());
+    refresh(&mut rt);
+    assert!(rt.find("meeting-edit-tags").is_none());
+    assert!(rt.find("meeting-tag-filter").is_none());
+    assert_eq!(rt.state.meetings.visible(false).len(), 4);
+}
+
 #[test]
 fn deleting_a_meeting_takes_the_menu_then_a_confirmation() {
     let mut rt = runtime("meetings", true, PANE_SIZE);
@@ -2559,6 +2715,7 @@ fn platform_goldens() {
     check_golden("meetings-actions", true, PANE_SIZE);
     check_golden("meetings-delete", false, PANE_SIZE);
     check_golden("meetings-rename", true, PANE_SIZE);
+    check_golden("meetings-tags", false, PANE_SIZE);
     check_golden("meetings-empty", false, PANE_SIZE);
     check_golden("meetings-calls", true, PANE_SIZE);
     check_golden("meetings-calls", false, PANE_SIZE);
