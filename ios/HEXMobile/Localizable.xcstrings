@@ -8307,12 +8307,112 @@
         }
       }
     },
-    "Also yours, in Settings › Keyboard: Number row height, and the number row and Labs' comma and period keys on by default." : {
+    "Gboard word models" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同样属于你的调整（在“设置 › 键盘”中）：数字行高度，以及默认开启的数字行和实验室中的逗号与句号键。"
+            "value" : "Gboard 词库模型"
+          }
+        }
+      }
+    },
+    "English and Romanian autocorrect read Gboard's word lists and word pairs; Romanian names keep their capitals, and its common words don't gain one" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英语和罗马尼亚语自动更正使用 Gboard 的词表和词对；罗马尼亚语专名保留大写，普通词不会被加上大写"
+          }
+        }
+      }
+    },
+    "Always on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终开启"
+          }
+        }
+      }
+    },
+    "On by default, with its height adjustable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认开启，高度可调"
+          }
+        }
+      }
+    },
+    "Settings › Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 › 键盘"
+          }
+        }
+      }
+    },
+    "On by default, beside the space bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认开启，位于空格键两侧"
+          }
+        }
+      }
+    },
+    "Keyboard layout, below" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "见下方“键盘布局”"
+          }
+        }
+      }
+    },
+    "Keyboard language in the Hex menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 菜单中的键盘语言"
+          }
+        }
+      }
+    },
+    "With two or more languages, drag off the Hex key to switch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有两种或以上语言时，从 Hex 键拖出即可切换"
+          }
+        }
+      }
+    },
+    "Shared settings when sideloaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "侧载时共享设置"
+          }
+        }
+      }
+    },
+    "The app and keyboard find their shared settings however SideStore or Zeus signs them" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无论 SideStore 或 Zeus 如何签名，应用和键盘都能找到共享设置"
           }
         }
       }

@@ -392,10 +392,46 @@ struct ExperimentsSettingsPage: View {
             )
         }
 
-        Text(String(localized: "Also yours, in Settings › Keyboard: Number row height, and the number row and Labs' comma and period keys on by default."))
-            .font(.footnote)
-            .foregroundStyle(HexTheme.textFaint)
-            .padding(.horizontal, 16)
+        // The fork's changes without a switch of their own: what each does, and where it's set.
+        SettingsCard {
+            TweakInfoRow(
+                title: String(localized: "Gboard word models"),
+                detail: String(localized: "English and Romanian autocorrect read Gboard's word lists and word pairs; Romanian names keep their capitals, and its common words don't gain one"),
+                status: String(localized: "Always on")
+            )
+
+            SettingsDivider()
+
+            TweakInfoRow(
+                title: String(localized: "Number row"),
+                detail: String(localized: "On by default, with its height adjustable"),
+                status: String(localized: "Settings › Keyboard")
+            )
+
+            SettingsDivider()
+
+            TweakInfoRow(
+                title: String(localized: "Comma and period keys"),
+                detail: String(localized: "On by default, beside the space bar"),
+                status: String(localized: "Keyboard layout, below")
+            )
+
+            SettingsDivider()
+
+            TweakInfoRow(
+                title: String(localized: "Keyboard language in the Hex menu"),
+                detail: String(localized: "With two or more languages, drag off the Hex key to switch"),
+                status: String(localized: "Always on")
+            )
+
+            SettingsDivider()
+
+            TweakInfoRow(
+                title: String(localized: "Shared settings when sideloaded"),
+                detail: String(localized: "The app and keyboard find their shared settings however SideStore or Zeus signs them"),
+                status: String(localized: "Always on")
+            )
+        }
     }
 
     @ViewBuilder
@@ -692,5 +728,29 @@ private struct KeyboardThemeRow: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 50)
+    }
+}
+
+/// One of the fork's changes without a switch: what it does, and where it's set or that it's
+/// always on (Settings › Labs › Your tweaks).
+private struct TweakInfoRow: View {
+    let title: String
+    let detail: String
+    let status: String
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 54
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            SettingsRowLabel(title: title, detail: detail)
+            Spacer(minLength: 8)
+            Text(status)
+                .font(.footnote)
+                .foregroundStyle(HexTheme.textFaint)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: minHeight)
+        .accessibilityElement(children: .combine)
     }
 }

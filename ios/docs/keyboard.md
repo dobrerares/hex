@@ -1205,7 +1205,11 @@ and the Hex menu's Keyboard language row switches), **Romanian typing model**
 autocorrect, diacritics restoration, model capitals or swipe), **Bilingual swipe**
 (`experiments.bilingualSwipe`) and **Haptic feel pad** (`experiments.hapticFeelPad`: off,
 Settings › Keyboard shows Light, Medium and Strong again and keys feel as those do; the pad's
-feel is kept for when it's back).
+feel is kept for when it's back). Below the switches, a second card lists the fork's changes
+that have no switch, each with where it's set or that it's always on: the Gboard word models
+(English and Romanian), the number row on by default with its height in Settings › Keyboard,
+Comma and period keys on by default, the Hex menu's Keyboard language row, and shared settings
+when sideloaded (`AppGroupResolver`).
 
 ## Web search fields (full keyboard)
 
