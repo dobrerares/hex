@@ -8047,22 +8047,372 @@
         }
       }
     },
-    "Taller keys with wider shift, delete and return" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更高的按键，更宽的 Shift、删除和换行键"
-          }
-        }
-      }
-    },
     "Compact keyboard" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "紧凑键盘"
+          }
+        }
+      }
+    },
+    "Feel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手感"
+          }
+        }
+      }
+    },
+    "Thud" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沉闷"
+          }
+        }
+      }
+    },
+    "Sharpness" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锐度"
+          }
+        }
+      }
+    },
+    "Click" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清脆"
+          }
+        }
+      }
+    },
+    "Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试"
+          }
+        }
+      }
+    },
+    "Plays a few key taps at this feel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按此手感播放几次按键振动"
+          }
+        }
+      }
+    },
+    "Strength %@ · Sharpness %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强度 %@ · 锐度 %@"
+          }
+        }
+      }
+    },
+    "Haptic feel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触感"
+          }
+        }
+      }
+    },
+    "Sharper" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更清脆"
+          }
+        }
+      }
+    },
+    "Duller" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更沉闷"
+          }
+        }
+      }
+    },
+    "Keyboard language" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘语言"
+          }
+        }
+      }
+    },
+    "Swipe space bar to switch language" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动空格键切换语言"
+          }
+        }
+      }
+    },
+    "Romanian typing model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "罗马尼亚语输入模型"
+          }
+        }
+      }
+    },
+    "Spatial autocorrect, diacritics, names' capitals and swipe in Română" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "罗马尼亚语的空间自动更正、变音符号、专名大写和滑动输入"
+          }
+        }
+      }
+    },
+    "Bilingual swipe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语滑动输入"
+          }
+        }
+      }
+    },
+    "A swipe reads your second keyboard language too, as Gboard mixes its languages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动输入也识别你的第二种键盘语言，与 Gboard 混合语言的方式相同"
+          }
+        }
+      }
+    },
+    "The Hex key's menu can hide the suggestions and number row" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 键菜单可隐藏建议栏和数字行"
+          }
+        }
+      }
+    },
+    "Haptic feel pad" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触感调节板"
+          }
+        }
+      }
+    },
+    "Set key taps' strength and sharpness on a pad in Settings › Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“设置 › 键盘”中用调节板设置按键振动的强度和锐度"
+          }
+        }
+      }
+    },
+    "Number row height" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数字行高度"
+          }
+        }
+      }
+    },
+    "%@ of a letter row" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字母行的 %@"
+          }
+        }
+      }
+    },
+    "Of a letter row's height" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相对于字母行的高度"
+          }
+        }
+      }
+    },
+    "Your tweaks" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的调整"
+          }
+        }
+      }
+    },
+    "iOS's keys with Gboard's rows: wider shift, delete, 123 and return" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 的按键配 Gboard 的排布：更宽的 Shift、删除、123 和换行键"
+          }
+        }
+      }
+    },
+    "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Hex key's menu." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时：与苹果键盘相同，按住空格键移动光标；在 Hex 键菜单中切换语言。"
+          }
+        }
+      }
+    },
+    "Gboard word models" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gboard 词库模型"
+          }
+        }
+      }
+    },
+    "English and Romanian autocorrect read Gboard's word lists and word pairs; Romanian names keep their capitals, and its common words don't gain one" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英语和罗马尼亚语自动更正使用 Gboard 的词表和词对；罗马尼亚语专名保留大写，普通词不会被加上大写"
+          }
+        }
+      }
+    },
+    "Always on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终开启"
+          }
+        }
+      }
+    },
+    "On by default, with its height adjustable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认开启，高度可调"
+          }
+        }
+      }
+    },
+    "Settings › Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 › 键盘"
+          }
+        }
+      }
+    },
+    "On by default, beside the space bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认开启，位于空格键两侧"
+          }
+        }
+      }
+    },
+    "Keyboard layout, below" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "见下方“键盘布局”"
+          }
+        }
+      }
+    },
+    "Keyboard language in the Hex menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 菜单中的键盘语言"
+          }
+        }
+      }
+    },
+    "With two or more languages, drag off the Hex key to switch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有两种或以上语言时，从 Hex 键拖出即可切换"
+          }
+        }
+      }
+    },
+    "Shared settings when sideloaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "侧载时共享设置"
+          }
+        }
+      }
+    },
+    "The app and keyboard find their shared settings however SideStore or Zeus signs them" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无论 SideStore 或 Zeus 如何签名，应用和键盘都能找到共享设置"
           }
         }
       }

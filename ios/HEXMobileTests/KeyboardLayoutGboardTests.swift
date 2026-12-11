@@ -72,13 +72,18 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         }
     }
 
-    /// Gboard's keys are taller than Apple's, with tighter gaps, and the number row stays.
-    func testGboardKeysAreTallerWithTighterGaps() {
+    /// Gboard layout keeps iOS's look: Apple's keycaps, gaps, corners and height, with only
+    /// the rows Gboard's; the number row stays.
+    func testGboardLayoutKeepsApplesLook() {
         let apple = KeyboardLayout(width: 402, numberRow: true)
         let gboard = KeyboardLayout(width: 402, numberRow: true, gboard: true)
-        XCTAssertGreaterThan(gboard.metrics.keyHeight, apple.metrics.keyHeight)
-        XCTAssertLessThan(gboard.metrics.gap, apple.metrics.gap)
-        XCTAssertGreaterThan(gboard.letterWidth, apple.letterWidth)
+        XCTAssertEqual(gboard.metrics.keyHeight, apple.metrics.keyHeight)
+        XCTAssertEqual(gboard.metrics.gap, apple.metrics.gap)
+        XCTAssertEqual(gboard.metrics.side, apple.metrics.side)
+        XCTAssertEqual(gboard.metrics.cornerRadius, apple.metrics.cornerRadius)
+        XCTAssertEqual(gboard.totalHeight, apple.totalHeight, accuracy: 0.001)
+        XCTAssertEqual(gboard.letterWidth, apple.letterWidth, accuracy: 0.001)
+        XCTAssertNotEqual(gboard.key(.shift)?.frame.width, apple.key(.shift)?.frame.width, "Gboard's rows")
         XCTAssertTrue(gboard.hasNumberRow)
         XCTAssertEqual(gboard.metrics.stripArea, apple.metrics.stripArea, accuracy: 0.001, "the strip stays put")
         // The iPad and the Duo keep Apple's rows.
@@ -86,6 +91,33 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         XCTAssertEqual(
             KeyboardLayout(width: 452, posture: .cover, windowInset: 7, gboard: true).keys,
             KeyboardLayout(width: 452, posture: .cover, windowInset: 7).keys
+        )
+    }
+
+    /// Settings › Keyboard › Number row height: the row's pitch as a share of a letter row's,
+    /// from 0.6 to a whole row; every row below it stays put and the keyboard grows by the
+    /// difference.
+    func testTheNumberRowHeightIsAdjustable() {
+        let usual = KeyboardLayout(width: 402, numberRow: true, gboard: true)
+        let whole = KeyboardLayout(width: 402, numberRow: true, gboard: true, numberRowRatio: 1)
+        let low = KeyboardLayout(width: 402, numberRow: true, gboard: true, numberRowRatio: 0.6)
+        let m = usual.metrics
+        XCTAssertEqual(usual.metrics.numberRowHeight, 0.85 * (m.keyHeight + m.rowGap) - m.rowGap, accuracy: 0.001)
+        XCTAssertEqual(whole.metrics.numberRowHeight, m.keyHeight, accuracy: 0.001, "a whole row's keycaps")
+        XCTAssertEqual(low.metrics.numberRowHeight, 0.6 * (m.keyHeight + m.rowGap) - m.rowGap, accuracy: 0.001)
+        XCTAssertEqual(whole.totalHeight - usual.totalHeight, 0.15 * (m.keyHeight + m.rowGap), accuracy: 0.001)
+        XCTAssertEqual(
+            KeyboardLayout(width: 402, numberRow: true, numberRowRatio: 2).metrics.numberRowHeight,
+            whole.metrics.numberRowHeight, accuracy: 0.001, "clamped to a whole row"
+        )
+        for layout in [usual, whole, low] {
+            XCTAssertEqual(
+                layout.key(.character("q"))!.frame.maxY - layout.totalHeight,
+                usual.key(.character("q"))!.frame.maxY - usual.totalHeight, accuracy: 0.001, "row 1 keeps its place from the bottom"
+            )
+        }
+        XCTAssertEqual(
+            KeyboardLayout.height(for: .portrait, numberRow: true, gboard: true, numberRowRatio: 1), whole.totalHeight, accuracy: 0.001
         )
     }
 
@@ -166,5 +198,94 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         settings.compactKeyboard = true
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardGboardLayout") as? Bool, false)
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardCompact") as? Bool, true)
+    }
+}
+
+/// Settings › Keyboard › Haptics' feel pad and Swipe space bar to switch language.
+@MainActor
+final class KeyboardFeelSettingsTests: XCTestCase {
+    private func settings() throws -> (FullKeyboardSettings, UserDefaults, String) {
+        let suite = "KeyboardFeelSettingsTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        return (FullKeyboardSettings(defaults: defaults), defaults, suite)
+    }
+
+    /// Until the pad is touched, the feel is the chosen strength's, as Core Haptics played it;
+    /// a feel set on the pad is kept, and stays within the ranges.
+    func testTheHapticFeelStartsFromTheStrengthAndIsKept() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 0.45, sharpness: 0.85), "Light")
+        settings.hapticStrength = .strong
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 1, sharpness: 0.65))
+        settings.hapticFeel = KeyHapticFeel(intensity: 0.3, sharpness: 0.2)
+        XCTAssertEqual(FullKeyboardSettings(defaults: defaults).hapticFeel, KeyHapticFeel(intensity: 0.3, sharpness: 0.2))
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardHapticIntensity") as? Double, 0.3)
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardHapticSharpness") as? Double, 0.2)
+        XCTAssertEqual(KeyHapticFeel(intensity: 0, sharpness: 2), KeyHapticFeel(intensity: 0.15, sharpness: 1), "clamped")
+        XCTAssertEqual(CoreHapticsKeyTickDriver.profile(for: .medium), .init(intensity: 0.75, sharpness: 0.85))
+    }
+
+    /// Without Core Haptics, UIKit's nearest style: Light and Medium stay rigid and Strong
+    /// medium, as before the pad; a dull feel is soft.
+    func testUIKitTicksFollowTheFeelsSharpness() {
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.light)), .rigid)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.medium)), .rigid)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.strong)), .medium)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(intensity: 0.5, sharpness: 0.1)), .soft)
+        XCTAssertEqual(FullKeyboardView.keyTickIntensity(KeyHapticFeel(intensity: 0.6, sharpness: 0.5)), 0.6, accuracy: 1e-9)
+    }
+
+    /// Each of the fork's Labs switches: on by default except the space-bar swipe, and each
+    /// turns its tweak off. Off, the feel pad's keys feel as the chosen strength did, Compact
+    /// keyboard stays off whatever the menu chose, and Română has no typing model.
+    func testTheForksLabsSwitches() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(settings.gboardLayout)
+        XCTAssertTrue(settings.compactKeyboardMenu)
+        XCTAssertTrue(settings.hapticFeelPad)
+        XCTAssertTrue(settings.bilingualSwipe)
+        XCTAssertTrue(settings.romanianSpatialAutocorrect)
+        XCTAssertNotNil(settings.typingModel(for: .romanian))
+
+        settings.compactKeyboard = true
+        XCTAssertTrue(settings.compactKeyboardActive)
+        settings.compactKeyboardMenu = false
+        XCTAssertFalse(settings.compactKeyboardActive)
+
+        settings.hapticFeel = KeyHapticFeel(intensity: 0.3, sharpness: 0.2)
+        settings.hapticStrength = .strong
+        settings.hapticFeelPad = false
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(.strong))
+        settings.hapticFeelPad = true
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 0.3, sharpness: 0.2), "the pad's feel is kept")
+
+        settings.romanianSpatialAutocorrect = false
+        XCTAssertNil(settings.typingModel(for: .romanian))
+        XCTAssertFalse(settings.swipesIn(.romanian))
+        XCTAssertNotNil(settings.typingModel(for: .english))
+        for key in ["experiments.compactKeyboard", "experiments.hapticFeelPad", "experiments.romanianSpatialAutocorrect"] {
+            XCTAssertEqual(defaults.object(forKey: key) as? Bool, key == "experiments.hapticFeelPad", key)
+        }
+    }
+
+    func testTheNumberRowHeightIsKeptWithinItsRange() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(settings.numberRowRatio, 0.85, accuracy: 1e-9)
+        settings.numberRowRatio = 0.7
+        XCTAssertEqual(FullKeyboardSettings(defaults: defaults).numberRowRatio, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardNumberRowHeight") as? Double ?? 0, 0.7, accuracy: 1e-9)
+        settings.numberRowRatio = 3
+        XCTAssertEqual(settings.numberRowRatio, 1, accuracy: 1e-9)
+    }
+
+    func testTheSpaceBarSwipeIsOffByDefault() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(settings.spaceSwipeSwitchesLanguage)
+        settings.spaceSwipeSwitchesLanguage = true
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardSpaceSwipeSwitchesLanguage") as? Bool, true)
     }
 }

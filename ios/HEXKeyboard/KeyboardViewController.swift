@@ -83,14 +83,14 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardSwitchGuessStore().hostLeft(at: Date().timeIntervalSince1970)
     }
     /// The dictation bar's key haptic; the full keyboard has its own generator.
-    private lazy var barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticStrength))
+    private lazy var barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticFeel))
     private var barCoreHaptics: CoreHapticsKeyTickDriver?
     /// Settings › Labs › Steadier key haptics as of the last bridge sync.
     private var usesCoreHapticsKeyTicks = true
-    /// Settings › Keyboard › Strength as of the last bridge sync.
-    private var hapticStrength = KeyHapticStrength.light {
+    /// Settings › Keyboard › Haptics' feel as of the last bridge sync.
+    private var hapticFeel = KeyHapticFeel(.light) {
         didSet {
-            if hapticStrength != oldValue { barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticStrength)) }
+            if hapticFeel != oldValue { barHaptics = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(hapticFeel)) }
         }
     }
     /// The dictation bar's selection ticks, as the full keyboard's.
@@ -732,9 +732,9 @@ final class KeyboardViewController: UIInputViewController {
             if self.usesCoreHapticsKeyTicks {
                 let driver = self.barCoreHaptics ?? CoreHapticsKeyTickDriver()
                 self.barCoreHaptics = driver
-                driver.tick(strength: self.hapticStrength)
+                driver.tick(feel: self.hapticFeel)
             } else {
-                self.barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(self.hapticStrength))
+                self.barHaptics.impactOccurred(intensity: FullKeyboardView.keyTickIntensity(self.hapticFeel))
                 self.barHaptics.prepare()
             }
         }
@@ -981,7 +981,7 @@ final class KeyboardViewController: UIInputViewController {
             updateKeyboardTraits()
             let kbSettings = FullKeyboardSettings()
             hapticsSetting = kbSettings.haptics
-            hapticStrength = kbSettings.hapticStrength
+            hapticFeel = kbSettings.hapticFeel
             let coreTicks = kbSettings.coreHapticsKeyTicks
             if coreTicks != usesCoreHapticsKeyTicks {
                 usesCoreHapticsKeyTicks = coreTicks

@@ -4,26 +4,30 @@ import Foundation
 /// Key-tap haptic driver backed directly by Core Haptics (`CHHapticEngine`), behind
 /// Settings › Labs › Steadier key haptics (`experiments.coreHapticsKeyTicks`, on by default).
 ///
-/// Prebuilds one crisp transient `CHHapticPatternPlayer` per `KeyHapticStrength`, sets
+/// Builds one transient `CHHapticPatternPlayer` per feel it plays (Settings › Keyboard ›
+/// Haptics' feel pad, `KeyHapticFeel`), keeping the last few, sets
 /// `playsHapticsOnly = true` (no audio graph overhead or key-click interference) and
 /// `isAutoShutdownEnabled = true` (powers down when idle), and handles `stoppedHandler`,
 /// `resetHandler`, and lazy restart on the next key tap.
 @MainActor
 final class CoreHapticsKeyTickDriver {
-    struct Profile: Equatable, Sendable {
+    struct Profile: Equatable, Hashable, Sendable {
         let intensity: Float
         let sharpness: Float
     }
 
-    /// Maps Settings › Keyboard › Strength onto crisp transient pulses that match the
-    /// relative feel of the UIKit rigid/medium key-tick scale.
-    static func profile(for strength: KeyHapticStrength) -> Profile {
-        switch strength {
-        case .light: Profile(intensity: 0.45, sharpness: 0.85)
-        case .medium: Profile(intensity: 0.75, sharpness: 0.85)
-        case .strong: Profile(intensity: 1.0, sharpness: 0.65)
-        }
+    /// The transient for a feel.
+    static func profile(for feel: KeyHapticFeel) -> Profile {
+        Profile(intensity: Float(feel.intensity), sharpness: Float(feel.sharpness))
     }
+
+    /// Light, Medium and Strong, as the picker before the feel pad played them.
+    static func profile(for strength: KeyHapticStrength) -> Profile {
+        profile(for: KeyHapticFeel(strength))
+    }
+
+    /// How many feels keep a player: dragging the pad plays many, typing one.
+    private static let playerLimit = 4
 
     /// Minimum pause after a failed rebuild before trying again, so an unavailable haptic
     /// server (for example during an audio interruption) never stalls typing.
@@ -31,7 +35,8 @@ final class CoreHapticsKeyTickDriver {
 
     private let supportsHaptics: Bool
     private var engine: CHHapticEngine?
-    private var players: [KeyHapticStrength: CHHapticPatternPlayer] = [:]
+    private var players: [Profile: CHHapticPatternPlayer] = [:]
+    private var playerOrder: [Profile] = []
     private var needsStart = true
     private var needsRebuild = false
     private var lastFailureAt: TimeInterval = -.infinity
@@ -59,16 +64,22 @@ final class CoreHapticsKeyTickDriver {
         }
     }
 
-    /// Plays the prebuilt transient tap for `strength`, lazily starting or rebuilding the
-    /// engine once if iOS stopped or reset it.
+    /// Plays the transient tap for `strength`'s feel.
     func tick(strength: KeyHapticStrength) {
+        tick(feel: KeyHapticFeel(strength))
+    }
+
+    /// Plays the transient tap for `feel`, lazily starting or rebuilding the engine once if iOS
+    /// stopped or reset it.
+    func tick(feel: KeyHapticFeel) {
         guard supportsHaptics else { return }
-        if playIfReady(strength: strength) { return }
+        let profile = Self.profile(for: feel)
+        if playIfReady(profile) { return }
 
         let now = ProcessInfo.processInfo.systemUptime
         guard now - lastFailureAt >= Self.failureCooldown else { return }
         tearDown()
-        if !playIfReady(strength: strength) {
+        if !playIfReady(profile) {
             lastFailureAt = now
             tearDown()
         }
@@ -78,13 +89,14 @@ final class CoreHapticsKeyTickDriver {
     /// stay zero.
     func tearDown() {
         players.removeAll()
+        playerOrder.removeAll()
         engine?.stop(completionHandler: nil)
         engine = nil
         needsStart = true
         needsRebuild = false
     }
 
-    private func playIfReady(strength: KeyHapticStrength) -> Bool {
+    private func playIfReady(_ profile: Profile) -> Bool {
         guard ensureReady(), let engine else { return false }
         if needsStart {
             do {
@@ -95,7 +107,7 @@ final class CoreHapticsKeyTickDriver {
                 return false
             }
         }
-        guard let player = players[strength] else { return false }
+        guard let player = player(for: profile, engine: engine) else { return false }
         do {
             try player.start(atTime: CHHapticTimeImmediate)
             return true
@@ -133,36 +145,40 @@ final class CoreHapticsKeyTickDriver {
                 return false
             }
         }
-        if needsRebuild || players.isEmpty {
-            guard let engine else { return false }
-            var built: [KeyHapticStrength: CHHapticPatternPlayer] = [:]
-            do {
-                for strength in KeyHapticStrength.allCases {
-                    let spec = Self.profile(for: strength)
-                    let event = CHHapticEvent(
-                        eventType: .hapticTransient,
-                        parameters: [
-                            CHHapticEventParameter(parameterID: .hapticIntensity, value: spec.intensity),
-                            CHHapticEventParameter(parameterID: .hapticSharpness, value: spec.sharpness),
-                        ],
-                        relativeTime: 0
-                    )
-                    let pattern = try CHHapticPattern(events: [event], parameters: [])
-                    built[strength] = try engine.makePlayer(with: pattern)
-                }
-                players = built
-                needsRebuild = false
-            } catch {
-                players.removeAll()
-                needsRebuild = true
-                return false
-            }
+        if needsRebuild {
+            players.removeAll()
+            playerOrder.removeAll()
+            needsRebuild = false
         }
-        return !players.isEmpty
+        return engine != nil
+    }
+
+    /// The player for `profile`, built the first time it plays; the oldest goes past
+    /// `playerLimit`.
+    private func player(for profile: Profile, engine: CHHapticEngine) -> CHHapticPatternPlayer? {
+        if let player = players[profile] { return player }
+        let event = CHHapticEvent(
+            eventType: .hapticTransient,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: profile.intensity),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: profile.sharpness),
+            ],
+            relativeTime: 0
+        )
+        guard let pattern = try? CHHapticPattern(events: [event], parameters: []),
+              let player = try? engine.makePlayer(with: pattern) else {
+            needsRebuild = true
+            return nil
+        }
+        players[profile] = player
+        playerOrder.append(profile)
+        if playerOrder.count > Self.playerLimit { players[playerOrder.removeFirst()] = nil }
+        return player
     }
 
     private func handleReset() {
         players.removeAll()
+        playerOrder.removeAll()
         needsRebuild = true
         needsStart = true
     }

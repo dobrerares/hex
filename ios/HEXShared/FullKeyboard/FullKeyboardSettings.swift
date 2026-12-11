@@ -8,6 +8,32 @@ nonisolated enum KeyHapticStrength: String, CaseIterable, Sendable {
     case strong
 }
 
+/// Settings › Keyboard › Haptics' feel pad: how hard each key's tap is (`intensity`) and how
+/// crisp (`sharpness`, a dull thud at 0 to a click at 1), as Core Haptics plays a transient.
+nonisolated struct KeyHapticFeel: Equatable, Hashable, Sendable {
+    /// Below this a tap is too faint to feel on an iPhone's Taptic Engine.
+    static let intensityRange: ClosedRange<Double> = 0.15...1
+    static let sharpnessRange: ClosedRange<Double> = 0...1
+
+    let intensity: Double
+    let sharpness: Double
+
+    init(intensity: Double, sharpness: Double) {
+        self.intensity = min(max(intensity, Self.intensityRange.lowerBound), Self.intensityRange.upperBound)
+        self.sharpness = min(max(sharpness, Self.sharpnessRange.lowerBound), Self.sharpnessRange.upperBound)
+    }
+
+    /// The feel Light, Medium and Strong played (`CoreHapticsKeyTickDriver`), so a strength
+    /// chosen before the pad keeps its feel.
+    init(_ strength: KeyHapticStrength) {
+        switch strength {
+        case .light: self.init(intensity: 0.45, sharpness: 0.85)
+        case .medium: self.init(intensity: 0.75, sharpness: 0.85)
+        case .strong: self.init(intensity: 1.0, sharpness: 0.65)
+        }
+    }
+}
+
 /// Settings › Keyboard › Auto-start, while the dictation bar is chosen: whether the bar starts
 /// dictating by itself as it shows, so Dictate needs no tap.
 nonisolated enum DictationBarAutoStart: String, CaseIterable, Sendable {
@@ -103,6 +129,8 @@ struct FullKeyboardSettings {
         static let animateSuggestions = "settings.keyboardAnimateSuggestions"
         static let haptics = "settings.keyboardHaptics"
         static let hapticStrength = "settings.keyboardHapticStrength"
+        static let hapticIntensity = "settings.keyboardHapticIntensity"
+        static let hapticSharpness = "settings.keyboardHapticSharpness"
         static let suggestSwearWords = "settings.keyboardSuggestSwearWords"
         static let emoji = "experiments.emoji"
         static let emojiSuggestions = "settings.keyboardEmojiSuggestions"
@@ -121,6 +149,12 @@ struct FullKeyboardSettings {
         static let numberRow = "settings.keyboardNumberRow"
         static let gboardLayout = "settings.keyboardGboardLayout"
         static let compactKeyboard = "settings.keyboardCompact"
+        static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
+        static let compactKeyboardMenu = "experiments.compactKeyboard"
+        static let numberRowHeight = "settings.keyboardNumberRowHeight"
+        static let hapticFeelPad = "experiments.hapticFeelPad"
+        static let bilingualSwipe = "experiments.bilingualSwipe"
+        static let romanianSpatialAutocorrect = "experiments.romanianSpatialAutocorrect"
         static let keyFlicks = "settings.keyboardKeyFlicks"
         static let dictationBarAutoStart = "settings.dictationBarAutoStart"
         static let joinKeyboardWhenUnfolded = "experiments.joinKeyboardWhenUnfolded"
@@ -207,6 +241,7 @@ struct FullKeyboardSettings {
     /// until it is chosen; `TypingDecoderModel.bundled` still loads any bundled file for tests.
     func typingModel(for language: KeyboardLanguage) -> TypingDecoderModel? {
         if language == .german, !(spatialAutocorrect && germanSpatialAutocorrect) { return nil }
+        if language == .romanian, !romanianSpatialAutocorrect { return nil }
         return TypingDecoderModel.bundled(language.rawValue)
     }
 
@@ -250,6 +285,21 @@ struct FullKeyboardSettings {
     var hapticStrength: KeyHapticStrength {
         get { defaults?.string(forKey: Key.hapticStrength).flatMap(KeyHapticStrength.init(rawValue:)) ?? .light }
         nonmutating set { defaults?.set(newValue.rawValue, forKey: Key.hapticStrength) }
+    }
+
+    /// Settings › Keyboard › Haptics' feel pad: the key tap's strength and sharpness. Until the
+    /// pad is touched, the feel of `hapticStrength` (Light by default).
+    var hapticFeel: KeyHapticFeel {
+        get {
+            guard hapticFeelPad, let intensity = defaults?.object(forKey: Key.hapticIntensity) as? Double,
+                  let sharpness = defaults?.object(forKey: Key.hapticSharpness) as? Double
+            else { return KeyHapticFeel(hapticStrength) }
+            return KeyHapticFeel(intensity: intensity, sharpness: sharpness)
+        }
+        nonmutating set {
+            defaults?.set(newValue.intensity, forKey: Key.hapticIntensity)
+            defaults?.set(newValue.sharpness, forKey: Key.hapticSharpness)
+        }
     }
 
     /// Settings › Keyboard › Emoji key: the emoji key on the full keyboard and the dictation
@@ -418,6 +468,58 @@ struct FullKeyboardSettings {
     var gboardLayout: Bool {
         get { defaults?.object(forKey: Key.gboardLayout) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.gboardLayout) }
+    }
+
+    /// Settings › Keyboard › Swipe space bar to switch language: with two or more languages, a
+    /// quick swipe along the space bar switches them. Off by default: as on Apple's keyboard,
+    /// only holding the space bar does anything (it moves the cursor), and the Hex menu's
+    /// Keyboard language row switches.
+    var spaceSwipeSwitchesLanguage: Bool {
+        get { defaults?.bool(forKey: Key.spaceSwipeSwitchesLanguage) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.spaceSwipeSwitchesLanguage) }
+    }
+
+    /// Settings › Keyboard › Number row height: the number row's pitch as a share of a letter
+    /// row's, 0.6 to 1 (`KeyboardMetrics.numberRowRatioRange`); 0.85 until changed.
+    var numberRowRatio: CGFloat {
+        get {
+            let stored = (defaults?.object(forKey: Key.numberRowHeight) as? Double).map { CGFloat($0) }
+            let ratio = stored ?? KeyboardMetrics.numberRowPitchRatio
+            return min(max(ratio, KeyboardMetrics.numberRowRatioRange.lowerBound), KeyboardMetrics.numberRowRatioRange.upperBound)
+        }
+        nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
+    }
+
+    /// Settings › Labs › Compact keyboard (on by default): the Hex menu offers Compact keyboard.
+    /// Off, the row is gone and the keyboard keeps its strip and number row.
+    var compactKeyboardMenu: Bool {
+        get { defaults?.object(forKey: Key.compactKeyboardMenu) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboardMenu) }
+    }
+
+    /// Compact keyboard as the keyboard draws it: chosen in the Hex menu, and offered by Labs.
+    var compactKeyboardActive: Bool { compactKeyboardMenu && compactKeyboard }
+
+    /// Settings › Labs › Haptic feel pad (on by default): Settings › Keyboard › Haptics shows the
+    /// feel pad (`hapticFeel`). Off, it shows Light, Medium and Strong, and keys feel as those do.
+    var hapticFeelPad: Bool {
+        get { defaults?.object(forKey: Key.hapticFeelPad) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.hapticFeelPad) }
+    }
+
+    /// Settings › Labs › Bilingual swipe (on by default): a swipe reads bilingual autocorrect's
+    /// second language too (`SwipeTyping+Bilingual`). Off, it reads the keys' language alone.
+    var bilingualSwipe: Bool {
+        get { defaults?.object(forKey: Key.bilingualSwipe) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.bilingualSwipe) }
+    }
+
+    /// Settings › Labs › Romanian typing model (on by default): Română reads taps and swipes with
+    /// `ro.hextm` (Spatial autocorrect, diacritics, names' capitals, swipe). Off, it keeps the
+    /// dictionary engine alone, as before the model.
+    var romanianSpatialAutocorrect: Bool {
+        get { defaults?.object(forKey: Key.romanianSpatialAutocorrect) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.romanianSpatialAutocorrect) }
     }
 
     /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,

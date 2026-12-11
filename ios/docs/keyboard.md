@@ -1166,22 +1166,24 @@ page already, as Apple's 13-inch iPad keyboard puts those symbols right under it
 on its 123 page (iPadOS 27.2 simulator); the #+= page keeps the digits. The band's keys never
 reach Spatial autocorrect, next-letter touch help or Swipe typing (a drag from one is no
 swipe), and a word holding digits is never corrected. Where iOS gives less height, the
-number row shrinks with the others (`KeyboardMetrics.fitted`). The iPad keeps Apple's rows
+number row shrinks with the others (`KeyboardMetrics.fitted`). Settings › Keyboard › Number
+row height (`settings.keyboardNumberRowHeight`, under Number row while it's on) sets the row's
+pitch from 0.6 of a letter row's to a whole one, 0.85 until changed (`withNumberRow(ratio:)`). The iPad keeps Apple's rows
 for now: its docked keyboards would need Apple's own number row on the 13-inch and room
 above the strip on the others. There the switch is hidden (Hex is an iPhone app, so the page
 reads the device's model, not its idiom), and Key flicks takes its place.
 
 ## Gboard layout and Compact keyboard (full keyboard)
 
-Settings › Keyboard › Gboard layout (on by default, `settings.keyboardGboardLayout`, App
-Group) draws an iPhone's keys in Gboard's (Android) proportions instead of Apple's
-(`KeyboardMetrics.gboarded`, `KeyboardLayout+Gboard.swift`): 45 pt keycaps on a 54 pt row
-pitch (43 pt on a Home-button iPhone, 48 pt on a Plus or Pro Max, 34 pt turned), 5 pt gaps,
-3 pt side margins and 6 pt corners. Shift, delete, 123 and return are a pitch and a half wide,
-so row 3's seven letters sit on rows 1 and 2's columns (z under s). Every other bottom-row key
-(the globe, emoji, a Hex key beside space, and Comma and period keys' comma and period) is a
-letter wide. The strip, the room under row 4 and the number row's share of a row stay as
-they are, so only the keys change. The iPad and the Duo keep Apple's rows.
+Settings › Labs › Gboard layout (on by default, `settings.keyboardGboardLayout`, App Group)
+draws an iPhone's keys with iOS's look and Gboard's (Android) rows (`KeyboardMetrics.gboarded`,
+`KeyboardLayout+Gboard.swift`): Apple's keycaps, corners, gaps, side margins and keyboard height
+stay as measured, while shift, delete, 123 and return become a pitch and a half wide, so row 3's
+seven letters sit on rows 1 and 2's columns (z under s). Every other bottom-row key (the globe,
+emoji, a Hex key beside space, and Comma and period keys' comma and period) is a letter wide.
+Turned, the bottom row leaves Apple's letter columns for the same widths. The iPad and the Duo
+keep Apple's rows. Its first version took Gboard's sizes too (45 pt keys, 5 pt gaps, 6 pt
+corners); iOS's look with Gboard's rows read better beside the rest of iOS.
 
 The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
 default, iPhone only) drops the suggestion strip and the number row and puts the Hex key in
@@ -1190,6 +1192,24 @@ the space bar's trailing end, a letter wide, drawn as one keycap with it
 key. Dictation, the emoji panel and the clipboard live in the strip, so it comes back while
 they show, at the compact keyboard's height: the keys shrink to make room
 (`KeyboardMetrics.fitted`). A number pad keeps its strip and Hex key the same way.
+
+## This fork's Labs switches
+
+Each of the fork's tweaks has a switch in Settings › Labs › Your tweaks, the page's first section, on by default unless noted:
+**Gboard layout** (`settings.keyboardGboardLayout`), **Compact
+keyboard** (`experiments.compactKeyboard`: off, the Hex menu has no Compact keyboard row and
+the keyboard keeps its strip and number row), **Swipe space bar to switch language**
+(`settings.keyboardSpaceSwipeSwitchesLanguage`, off by default: only a hold moves the cursor,
+and the Hex menu's Keyboard language row switches), **Romanian typing model**
+(`experiments.romanianSpatialAutocorrect`: off, Română has no `ro.hextm`, so no Spatial
+autocorrect, diacritics restoration, model capitals or swipe), **Bilingual swipe**
+(`experiments.bilingualSwipe`) and **Haptic feel pad** (`experiments.hapticFeelPad`: off,
+Settings › Keyboard shows Light, Medium and Strong again and keys feel as those do; the pad's
+feel is kept for when it's back). Below the switches, a second card lists the fork's changes
+that have no switch, each with where it's set or that it's always on: the Gboard word models
+(English and Romanian), the number row on by default with its height in Settings › Keyboard,
+Comma and period keys on by default, the Hex menu's Keyboard language row, and shared settings
+when sideloaded (`AppGroupResolver`).
 
 ## Web search fields (full keyboard)
 

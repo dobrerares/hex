@@ -458,6 +458,7 @@ enum SettingsSnapshotFixture {
         keyboard.numberRow = on
         keyboard.gboardLayout = on
         keyboard.compactKeyboard = false
+        keyboard.spaceSwipeSwitchesLanguage = false
         keyboard.autocorrect = true
         keyboard.spatialAutocorrect = true
         keyboard.germanSpatialAutocorrect = on

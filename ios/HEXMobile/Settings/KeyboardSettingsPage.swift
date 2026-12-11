@@ -34,7 +34,7 @@ private extension DictationBarAutoStart {
     }
 }
 
-private extension KeyHapticStrength {
+extension KeyHapticStrength {
     var label: String {
         switch self {
         case .light: String(localized: "Light")
@@ -112,9 +112,9 @@ struct KeyboardSettingsPage: View {
     }
 
     /// Choosing a Strength plays one key tick at it, as the keyboard's keys will feel.
-    private func previewKeyTick(_ strength: KeyHapticStrength) {
-        UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(strength))
-            .impactOccurred(intensity: FullKeyboardView.keyTickIntensity(strength))
+    private func previewKeyTick(_ feel: KeyHapticFeel) {
+        UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(feel))
+            .impactOccurred(intensity: FullKeyboardView.keyTickIntensity(feel))
     }
 
     /// The detail of a row that needs Full Access: none while it's on, and while it isn't, that
@@ -222,13 +222,11 @@ struct KeyboardSettingsPage: View {
                             isOn: binding(\.numberRow)
                         )
 
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            title: String(localized: "Gboard layout"),
-                            detail: String(localized: "Taller keys with wider shift, delete and return"),
-                            isOn: binding(\.gboardLayout)
-                        )
+                        let showsNumberRow = { _ = revision; return settings.numberRow }()
+                        if showsNumberRow {
+                            SettingsDivider()
+                            NumberRowHeightRow(revision: $revision)
+                        }
                     }
                 }
             }
@@ -311,21 +309,30 @@ struct KeyboardSettingsPage: View {
                 if haptics {
                     SettingsDivider()
 
-                    let strength = { _ = revision; return settings.hapticStrength }()
-                    SettingsAdaptiveRow(title: String(localized: "Strength")) {
-                        SettingsSegments(
-                            items: KeyHapticStrength.allCases,
-                            selected: strength,
-                            label: \.label,
-                            onSelect: { choice in
-                                FullKeyboardSettings().hapticStrength = choice
-                                revision += 1
-                                previewKeyTick(choice)
-                            }
-                        )
+                    let feelPad = { _ = revision; return settings.hapticFeelPad }()
+                    if feelPad {
+                        let feel = { _ = revision; return settings.hapticFeel }()
+                        HapticFeelPad(feel: feel) { chosen in
+                            FullKeyboardSettings().hapticFeel = chosen
+                            revision += 1
+                        }
+                    } else {
+                        let strength = { _ = revision; return settings.hapticStrength }()
+                        SettingsAdaptiveRow(title: String(localized: "Strength")) {
+                            SettingsSegments(
+                                items: KeyHapticStrength.allCases,
+                                selected: strength,
+                                label: \.label,
+                                onSelect: { choice in
+                                    FullKeyboardSettings().hapticStrength = choice
+                                    revision += 1
+                                    previewKeyTick(KeyHapticFeel(choice))
+                                }
+                            )
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 50)
                 }
             }
 
@@ -393,5 +400,48 @@ struct KeyboardSettingsPage: View {
             emojiHistoryEmpty = EmojiUsageStore().isEmpty
             revision += 1
         }
+    }
+}
+
+/// Settings › Keyboard › Number row height: the number row's pitch as a share of a letter
+/// row's, from a little over half (0.6) to a whole row, saved as the slider lets go.
+private struct NumberRowHeightRow: View {
+    @Binding var revision: Int
+    @State private var dragging: Double?
+
+    private var stored: Double { _ = revision; return Double(FullKeyboardSettings().numberRowRatio) }
+
+    var body: some View {
+        let range = KeyboardMetrics.numberRowRatioRange
+        let value = dragging ?? stored
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "Number row height"))
+                    .font(.body)
+                    .foregroundStyle(HexTheme.textBase)
+                Spacer(minLength: 8)
+                Text(value.formatted(.percent.precision(.fractionLength(0))))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(HexTheme.textMuted)
+            }
+            Slider(
+                value: Binding(get: { value }, set: { dragging = $0 }),
+                in: Double(range.lowerBound)...Double(range.upperBound),
+                step: 0.05
+            ) { editing in
+                guard !editing, let chosen = dragging else { return }
+                FullKeyboardSettings().numberRowRatio = CGFloat(chosen)
+                dragging = nil
+                revision += 1
+            }
+            .tint(HexTheme.success)
+            .accessibilityLabel(String(localized: "Number row height"))
+            .accessibilityValue(String(localized: "\(value.formatted(.percent.precision(.fractionLength(0)))) of a letter row"))
+            Text(String(localized: "Of a letter row's height"))
+                .font(.caption)
+                .foregroundStyle(HexTheme.textFaint)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }
