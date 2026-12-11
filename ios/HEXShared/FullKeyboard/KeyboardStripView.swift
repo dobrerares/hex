@@ -81,6 +81,9 @@ final class KeyboardStripView: UIView {
     private let statusLabel = UILabel()
     private let undoChip = UIButton(type: .custom)
     private let slotButtons: [SlotButton] = [SlotButton(), SlotButton(), SlotButton()]
+    /// Settings › Labs › Your tweaks › Steady suggestion bar: where one suggestion needs the
+    /// smaller size to fit, all three take it, so the words never change size beside each other.
+    static var steadyBar = false
     private var currentSuggestions: [KeyboardSuggestion] = []
     private var showsUndo = false
     private var statusText: String?
@@ -540,6 +543,9 @@ final class KeyboardStripView: UIView {
             button.inSystemPlatter = inSystemPlatter
             button.frame = slots[idx]
         }
+        // Settings › Labs › Your tweaks › Steady suggestion bar: one word size across the bar.
+        let small = Self.steadyBar && slotButtons.contains(where: \.needsSmallFont)
+        slotButtons.forEach { $0.sharesSmallFont = small }
         updateDividers(animated: false)
     }
 
@@ -713,6 +719,22 @@ final class KeyboardStripView: UIView {
         var chipHeight: CGFloat? { didSet { if chipHeight != oldValue { setNeedsLayout() } } }
         /// Apple's bar: the bubble fills the slot across, from `pillInset` down `chipHeight`.
         var fillsCell = false { didSet { if fillsCell != oldValue { setNeedsLayout() } } }
+        /// Another slot's word needs the smaller size (`KeyboardStripView.steadyBar`): this one
+        /// takes it too.
+        var sharesSmallFont = false { didSet { if sharesSmallFont != oldValue { setNeedsLayout() } } }
+
+        /// The widest a word may be here, beside a revert's arrow.
+        private var maxTextWidth: CGFloat {
+            let arrowRoom = suggestion?.kind == .revert ? Self.revertArrowSize + Self.revertArrowGap : 0
+            return max(20, bounds.width - 12 - arrowRoom)
+        }
+
+        /// Whether this slot's word overflows at the usual size.
+        var needsSmallFont: Bool {
+            guard let suggestion, suggestion.kind != .emoji, bounds.width > 0 else { return false }
+            let width = (suggestion.displayText as NSString).size(withAttributes: [.font: Self.wordFont]).width
+            return ceil(width) > maxTextWidth
+        }
 
         static let letterIn: CFTimeInterval = 0.25
         static let letterOut: CFTimeInterval = 0.2
@@ -811,12 +833,12 @@ final class KeyboardStripView: UIView {
             let isRevert = suggestion.kind == .revert
             let arrowRoom = isRevert ? Self.revertArrowSize + Self.revertArrowGap : 0
             let textMidX = (bounds.width - arrowRoom) / 2
-            let maxTextW = max(20, bounds.width - 12 - arrowRoom)
+            let maxTextW = maxTextWidth
 
             let primaryFont = suggestion.kind == .emoji ? Self.emojiFont : Self.wordFont
             label.font = primaryFont
             var measured = label.sizeThatFits(CGSize(width: .greatestFiniteMagnitude, height: bounds.height))
-            if suggestion.kind != .emoji, measured.width > maxTextW {
+            if suggestion.kind != .emoji, sharesSmallFont || measured.width > maxTextW {
                 label.font = Self.smallWordFont
                 measured = label.sizeThatFits(CGSize(width: .greatestFiniteMagnitude, height: bounds.height))
             }

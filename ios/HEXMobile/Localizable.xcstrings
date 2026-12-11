@@ -8416,6 +8416,116 @@
           }
         }
       }
+    },
+    "Gboard delete" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gboard 式删除"
+          }
+        }
+      }
+    },
+    "Holding delete moves on to whole words sooner, after about seven letters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住删除键时更早改为整词删除，大约在删除七个字母之后"
+          }
+        }
+      }
+    },
+    "Comma, ! and ? on a held period" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住句号可输入逗号、! 和 ?"
+          }
+        }
+      }
+    },
+    "Hold the period beside the space bar for , … ! ?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住空格键旁的句号可选择 , … ! ?"
+          }
+        }
+      }
+    },
+    "Autocorrect strength" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动更正强度"
+          }
+        }
+      }
+    },
+    "How sure Spatial autocorrect must be before it replaces a word, even one that's already a word" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间自动更正在替换单词（即使该词本身已是单词）前需要多大把握"
+          }
+        }
+      }
+    },
+    "Careful" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谨慎"
+          }
+        }
+      }
+    },
+    "Tuned" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
+    "Bold" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大胆"
+          }
+        }
+      }
+    },
+    "Steady suggestion bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稳定的建议栏"
+          }
+        }
+      }
+    },
+    "The bar keeps its height in every app, and its three words share one size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议栏在每个应用中保持相同高度，三个建议词使用同一字号"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

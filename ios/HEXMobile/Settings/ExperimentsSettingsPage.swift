@@ -390,6 +390,34 @@ struct ExperimentsSettingsPage: View {
                 detail: String(localized: "Set key taps' strength and sharpness on a pad in Settings › Keyboard"),
                 isOn: keyboardBinding(\.hapticFeelPad)
             )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Gboard delete"),
+                detail: String(localized: "Holding delete moves on to whole words sooner, after about seven letters"),
+                isOn: keyboardBinding(\.gboardDelete)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Comma, ! and ? on a held period"),
+                detail: String(localized: "Hold the period beside the space bar for , … ! ?"),
+                isOn: keyboardBinding(\.periodComma)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Steady suggestion bar"),
+                detail: String(localized: "The bar keeps its height in every app, and its three words share one size"),
+                isOn: keyboardBinding(\.steadySuggestionBar)
+            )
+
+            SettingsDivider()
+
+            AutocorrectStrengthRow(revision: $revision)
         }
 
         // The fork's changes without a switch of their own: what each does, and where it's set.
@@ -754,3 +782,44 @@ private struct TweakInfoRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Settings › Labs › Your tweaks › Autocorrect strength: from Careful (the decoder asks half
+/// again as much evidence before replacing a word) to Bold (60% as much), the tuned margins in
+/// the middle (`TypingDecoder.Parameters.withStrength`). Saved as the slider lets go.
+private struct AutocorrectStrengthRow: View {
+    @Binding var revision: Int
+    @State private var dragging: Double?
+
+    private var stored: Double { _ = revision; return FullKeyboardSettings().autocorrectStrength }
+
+    var body: some View {
+        let value = dragging ?? stored
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsRowLabel(
+                title: String(localized: "Autocorrect strength"),
+                detail: String(localized: "How sure Spatial autocorrect must be before it replaces a word, even one that's already a word")
+            )
+            Slider(value: Binding(get: { value }, set: { dragging = $0 }), in: 0...1, step: 0.05) { editing in
+                guard !editing, let chosen = dragging else { return }
+                FullKeyboardSettings().autocorrectStrength = chosen
+                dragging = nil
+                revision += 1
+            }
+            .tint(HexTheme.success)
+            .accessibilityLabel(String(localized: "Autocorrect strength"))
+            .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
+            HStack {
+                Text(String(localized: "Careful"))
+                Spacer()
+                Text(String(localized: "Tuned"))
+                Spacer()
+                Text(String(localized: "Bold"))
+            }
+            .font(.caption)
+            .foregroundStyle(HexTheme.textFaint)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+}
+

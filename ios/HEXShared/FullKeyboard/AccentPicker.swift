@@ -22,6 +22,11 @@ nonisolated enum AccentCatalog {
         "=": ["=", "≠", "≈"],
     ]
 
+    /// Settings › Labs › Your tweaks › Comma, ! and ? on a held period: with the period's
+    /// punctuation on, a comma comes right after the period, as Gboard's period holds one
+    /// (`FullKeyboardView.syncSettings` sets it beside the engine's `periodPunctuation`).
+    nonisolated(unsafe) static var periodComma = false
+
     /// The options for a held key, base first; nil when it holds nothing. `periodPunctuation`
     /// adds the lab's `?` and `!` after the period's own options, where the key doesn't
     /// already hold them (Spanish's `!` and `?` keys hold ¡ and ¿).
@@ -37,6 +42,7 @@ nonisolated enum AccentCatalog {
             return nil
         }
         if periodPunctuation, key == ".", !list.contains("?") {
+            if periodComma, !list.contains(",") { list.insert(",", at: 1) }
             list.append(contentsOf: ["!", "?"])
         }
         if uppercase, language == .greek {

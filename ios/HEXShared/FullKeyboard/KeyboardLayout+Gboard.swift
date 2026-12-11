@@ -25,6 +25,13 @@ nonisolated extension KeyboardMetrics {
     }
 }
 
+nonisolated extension KeyboardMetrics {
+    /// Settings › Labs › Your tweaks › Steady suggestion bar: where iOS gives the keyboard less
+    /// height than it asked for, the keys shrink and Apple's bar keeps its height
+    /// (`fitted(toHeight:)`), so the bar is the same in every app.
+    nonisolated(unsafe) static var keepsStripHeight = false
+}
+
 nonisolated extension KeyboardLayout {
     /// Gboard's shift, delete, 123 and return, in letter pitches (less one gap): with row 3's
     /// seven letters between shift and delete, the row is ten pitches, as rows 1 and 2.

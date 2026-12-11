@@ -571,8 +571,9 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// Unchanged at full height, and while the room for the keys is under half theirs (no
     /// height yet, or a passing one).
     func fitted(toHeight height: CGFloat) -> KeyboardMetrics {
-        // Apple's bar gives up its room over the 38 pt strip first, so the keys stay whole.
-        if appleBar, height < totalHeight - 0.5, stripHeight > Self.stripBarHeight,
+        // Apple's bar gives up its room over the 38 pt strip first, so the keys stay whole;
+        // with Steady suggestion bar (`keepsStripHeight`) the keys give way instead.
+        if appleBar, !Self.keepsStripHeight, height < totalHeight - 0.5, stripHeight > Self.stripBarHeight,
            height - stripArea + stripHeight - Self.stripBarHeight >= keysArea / 2 {
             let give = min(stripHeight - Self.stripBarHeight, totalHeight - height)
             return rebuilt(stripHeight: stripHeight - give).fitted(toHeight: height)

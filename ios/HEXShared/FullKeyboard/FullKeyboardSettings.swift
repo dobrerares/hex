@@ -152,6 +152,10 @@ struct FullKeyboardSettings {
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
         static let compactKeyboardMenu = "experiments.compactKeyboard"
         static let numberRowHeight = "settings.keyboardNumberRowHeight"
+        static let periodComma = "experiments.periodComma"
+        static let gboardDelete = "experiments.gboardDelete"
+        static let autocorrectStrength = "experiments.autocorrectStrength"
+        static let steadySuggestionBar = "experiments.steadySuggestionBar"
         static let hapticFeelPad = "experiments.hapticFeelPad"
         static let bilingualSwipe = "experiments.bilingualSwipe"
         static let romanianSpatialAutocorrect = "experiments.romanianSpatialAutocorrect"
@@ -488,6 +492,36 @@ struct FullKeyboardSettings {
             return min(max(ratio, KeyboardMetrics.numberRowRatioRange.lowerBound), KeyboardMetrics.numberRowRatioRange.upperBound)
         }
         nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
+    }
+
+    /// Settings › Labs › Your tweaks › Steady suggestion bar (on by default): the bar keeps its
+    /// height in every app (the keys give way when iOS gives less room) and its three words share
+    /// one size (`KeyboardMetrics.keepsStripHeight`, `KeyboardStripView.steadyBar`).
+    var steadySuggestionBar: Bool {
+        get { defaults?.object(forKey: Key.steadySuggestionBar) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.steadySuggestionBar) }
+    }
+
+    /// Settings › Labs › Your tweaks › Autocorrect strength, 0 (Careful) to 1 (Bold); 0.5, the
+    /// tuned margins, until changed (`TypingDecoder.Parameters.withStrength`).
+    var autocorrectStrength: Double {
+        get { min(max(defaults?.object(forKey: Key.autocorrectStrength) as? Double ?? TypingDecoder.Parameters.defaultStrength, 0), 1) }
+        nonmutating set { defaults?.set(newValue, forKey: Key.autocorrectStrength) }
+    }
+
+    /// Settings › Labs › Your tweaks › Gboard delete (on by default): a held delete moves on to
+    /// whole words at 0.85 s, after about seven letters, rather than Apple's 1.4 s.
+    var gboardDelete: Bool {
+        get { defaults?.object(forKey: Key.gboardDelete) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.gboardDelete) }
+    }
+
+    /// Settings › Labs › Your tweaks › Comma, ! and ? on a held period (on by default): a held
+    /// period on the letters page offers `. , … ! ?`, with upstream's Punctuation on the period
+    /// key or without it (`AccentCatalog.periodComma`).
+    var periodComma: Bool {
+        get { defaults?.object(forKey: Key.periodComma) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.periodComma) }
     }
 
     /// Settings › Labs › Compact keyboard (on by default): the Hex menu offers Compact keyboard.

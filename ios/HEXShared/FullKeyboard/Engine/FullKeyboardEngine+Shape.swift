@@ -11,6 +11,8 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var compactShowsStrip = false
     /// Settings › Labs › Swipe space bar to switch language: off, only the hold moves the cursor.
     var spaceSwipeSwitchesLanguage = true
+    /// Settings › Labs › Your tweaks › Gboard delete: a held delete takes whole words sooner.
+    var gboardDelete = false
     /// Settings › Keyboard › Number row height, as a share of a letter row's pitch.
     var numberRowRatio = KeyboardMetrics.numberRowPitchRatio
 
@@ -33,6 +35,15 @@ extension FullKeyboardEngine {
     var compactShowsStrip: Bool {
         get { shape.compactShowsStrip }
         set { shape.compactShowsStrip = newValue }
+    }
+
+    /// Settings › Labs › Your tweaks › Gboard delete: a held delete moves on to whole words at
+    /// `gboardWordDeleteAfter`, when its repeat would speed up, rather than `wordDeleteAfter`.
+    static let gboardWordDeleteAfter: TimeInterval = 0.85
+
+    var gboardDelete: Bool {
+        get { shape.gboardDelete }
+        set { shape.gboardDelete = newValue }
     }
 
     var numberRowRatio: CGFloat {
