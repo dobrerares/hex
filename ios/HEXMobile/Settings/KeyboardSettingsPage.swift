@@ -34,7 +34,7 @@ private extension DictationBarAutoStart {
     }
 }
 
-private extension KeyHapticStrength {
+extension KeyHapticStrength {
     var label: String {
         switch self {
         case .light: String(localized: "Light")
@@ -109,12 +109,6 @@ struct KeyboardSettingsPage: View {
                 revision += 1
             }
         )
-    }
-
-    /// Choosing a Strength plays one key tick at it, as the keyboard's keys will feel.
-    private func previewKeyTick(_ strength: KeyHapticStrength) {
-        UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(strength))
-            .impactOccurred(intensity: FullKeyboardView.keyTickIntensity(strength))
     }
 
     /// The detail of a row that needs Full Access: none while it's on, and while it isn't, that
@@ -230,6 +224,14 @@ struct KeyboardSettingsPage: View {
                             isOn: binding(\.gboardLayout)
                         )
                     }
+
+                    SettingsDivider()
+
+                    SettingsToggleRow(
+                        title: String(localized: "Swipe space bar to switch language"),
+                        detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard"),
+                        isOn: binding(\.spaceSwipeSwitchesLanguage)
+                    )
                 }
             }
 
@@ -311,21 +313,11 @@ struct KeyboardSettingsPage: View {
                 if haptics {
                     SettingsDivider()
 
-                    let strength = { _ = revision; return settings.hapticStrength }()
-                    SettingsAdaptiveRow(title: String(localized: "Strength")) {
-                        SettingsSegments(
-                            items: KeyHapticStrength.allCases,
-                            selected: strength,
-                            label: \.label,
-                            onSelect: { choice in
-                                FullKeyboardSettings().hapticStrength = choice
-                                revision += 1
-                                previewKeyTick(choice)
-                            }
-                        )
+                    let feel = { _ = revision; return settings.hapticFeel }()
+                    HapticFeelPad(feel: feel) { chosen in
+                        FullKeyboardSettings().hapticFeel = chosen
+                        revision += 1
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 50)
                 }
             }
 

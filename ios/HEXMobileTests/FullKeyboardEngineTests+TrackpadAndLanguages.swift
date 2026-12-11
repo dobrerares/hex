@@ -191,6 +191,35 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(steps, [1, -1, 1])
     }
 
+    /// Settings › Keyboard › Swipe space bar to switch language off (the setting's default),
+    /// with two languages: as on Apple's keyboard, a quick slide is a space and only a hold
+    /// moves the cursor.
+    func testWithoutTheSpaceBarSwipeOnlyAHoldMovesTheCursor() {
+        var steps: [Int] = []
+        engine.onLanguageSwipe = { steps.append($0) }
+        engine.switchesLanguage = true
+        engine.spaceSwipeSwitchesLanguage = false
+        type("hi")
+        let start = point(.space)
+        engine.touchBegan(id: 1, at: start)
+        now += 0.05
+        engine.touchMoved(id: 1, to: CGPoint(x: start.x - 40, y: start.y))
+        XCTAssertFalse(engine.isTrackpadActive)
+        engine.touchEnded(id: 1, at: CGPoint(x: start.x - 40, y: start.y))
+        now += 0.5
+        XCTAssertEqual(steps, [], "no language swipe")
+        XCTAssertEqual(target.text, "hi ", "a quick slide is a space")
+
+        engine.touchBegan(id: 2, at: start)
+        engine.holdSpace(forTouch: 2)
+        XCTAssertTrue(engine.isTrackpadActive, "held: the cursor slides")
+        let back = FullKeyboardEngine.trackpadWidth(" ") + FullKeyboardEngine.trackpadWidth("i") + 1
+        engine.touchMoved(id: 2, to: CGPoint(x: start.x - back, y: start.y))
+        engine.touchEnded(id: 2, at: CGPoint(x: start.x - back, y: start.y))
+        XCTAssertEqual(target.cursorIndex, 1)
+        XCTAssertEqual(steps, [])
+    }
+
     /// Settings › Keyboard › Languages with English and Polish: the space bar says "Polski",
     /// the keys are QWERTY, every Polish letter is on a held key (ą ć ę ł ń ó ś ź ż), and
     /// Switch dictation too dictates pl-PL.

@@ -82,16 +82,16 @@ final class FullKeyboardView: UIView {
     static let fullAccessHintDuration: TimeInterval = 8
     private let haptics = UIImpactFeedbackGenerator(style: .light)
     /// Every key's touch-down tick (letters, space, delete and its repeats, shift, 123,
-    /// return, suggestions), as hard as Settings › Keyboard › Strength asks. The Hex key's hold
-    /// and its menu keep `haptics`' fuller thud.
-    var hapticStrength: KeyHapticStrength = .light {
+    /// return, suggestions), as hard and as crisp as Settings › Keyboard › Haptics' feel pad
+    /// asks. The Hex key's hold and its menu keep `haptics`' fuller thud.
+    var hapticFeel = KeyHapticFeel(.light) {
         didSet {
-            guard hapticStrength != oldValue else { return }
-            keyTicks = UIImpactFeedbackGenerator(style: Self.keyTickStyle(hapticStrength))
+            guard hapticFeel != oldValue else { return }
+            keyTicks = UIImpactFeedbackGenerator(style: Self.keyTickStyle(hapticFeel))
             if allowsHaptics(), !usesCoreHapticsKeyTicks { keyTicks.prepare() }
         }
     }
-    private var keyTicks = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(.light))
+    private var keyTicks = UIImpactFeedbackGenerator(style: FullKeyboardView.keyTickStyle(KeyHapticFeel(.light)))
     /// Settings › Labs › Steadier key haptics (on by default): drives key ticks directly
     /// through `CHHapticEngine` instead of `keyTicks`.
     var usesCoreHapticsKeyTicks = true
@@ -107,16 +107,14 @@ final class FullKeyboardView: UIView {
     /// Apple's key haptic is a crisp tick, so every strength is a rigid impact (the sharpest
     /// style) but Strong, a fuller medium one. Light, the default, is 0.5 of a rigid tap and
     /// Medium 0.8; before both, a 0.65 light impact felt much weaker than Apple's to testers.
-    static func keyTickStyle(_ strength: KeyHapticStrength) -> UIImpactFeedbackGenerator.FeedbackStyle {
-        strength == .strong ? .medium : .rigid
+    /// Without Core Haptics, UIKit's nearest style to the feel's sharpness: rigid for a click
+    /// (Light and Medium's 0.85), medium between (Strong's 0.65), soft for a thud.
+    static func keyTickStyle(_ feel: KeyHapticFeel) -> UIImpactFeedbackGenerator.FeedbackStyle {
+        feel.sharpness >= 0.75 ? .rigid : feel.sharpness >= 0.4 ? .medium : .soft
     }
 
-    static func keyTickIntensity(_ strength: KeyHapticStrength) -> CGFloat {
-        switch strength {
-        case .light: 0.5
-        case .medium: 0.8
-        case .strong: 1
-        }
+    static func keyTickIntensity(_ feel: KeyHapticFeel) -> CGFloat {
+        CGFloat(feel.intensity)
     }
     private let selectionHaptics = UISelectionFeedbackGenerator()
     private(set) lazy var trackpadHaptics: TrackpadHapticFeedback = {
@@ -1121,9 +1119,9 @@ final class FullKeyboardView: UIView {
         playInputClick()
         if allowsHaptics() {
             if usesCoreHapticsKeyTicks {
-                activeCoreHapticsTicks().tick(strength: hapticStrength)
+                activeCoreHapticsTicks().tick(feel: hapticFeel)
             } else {
-                keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticStrength))
+                keyTicks.impactOccurred(intensity: Self.keyTickIntensity(hapticFeel))
                 keyTicks.prepare()
             }
         }
@@ -1308,6 +1306,13 @@ final class FullKeyboardView: UIView {
             ])
             self?.model.onStyleSelected?(style)
             self?.dismissStyleMenu()
+        }
+        if languages.switches, languageOverride == nil {
+            menu.keyboardLanguage = engine.language.shortName
+            menu.onNextKeyboardLanguage = { [weak self] in
+                self?.switchLanguage(by: 1)
+                self?.dismissStyleMenu()
+            }
         }
         if engine.pad == nil, engine.posture == .phone {
             menu.compactKeyboard = engine.compact

@@ -188,7 +188,8 @@ extension FullKeyboardView {
                 keyboardTheme = theme
                 appearanceNeedsRefresh = true
             }
-            hapticStrength = kbSettings.hapticStrength
+            hapticFeel = kbSettings.hapticFeel
+            engine.spaceSwipeSwitchesLanguage = kbSettings.spaceSwipeSwitchesLanguage
             let coreTicks = kbSettings.coreHapticsKeyTicks
             if coreTicks != usesCoreHapticsKeyTicks {
                 usesCoreHapticsKeyTicks = coreTicks

@@ -622,6 +622,10 @@ final class HexStyleMenuView: UIView {
     var isTranslating = false { didSet { if isTranslating != oldValue { rebuild() } } }
     /// The targets the Translate to page lists; with one or none it has no row.
     var translationTargets: [String] = [] { didSet { if translationTargets != oldValue { rebuild() } } }
+    /// The keyboard's language, with two or more chosen; nil hides its row. Choosing it moves
+    /// to the next, as a swipe along the space bar did.
+    var keyboardLanguage: String? { didSet { if keyboardLanguage != oldValue { rebuild() } } }
+    var onNextKeyboardLanguage: (() -> Void)?
     /// Compact keyboard, on or off; nil hides its row (an iPad, the Duo).
     var compactKeyboard: Bool? { didSet { if compactKeyboard != oldValue { rebuild() } } }
     var onCompactToggle: ((Bool) -> Void)?
@@ -754,6 +758,11 @@ final class HexStyleMenuView: UIView {
                         self?.show(page: .translation)
                     })
                 }
+            }
+            if let keyboardLanguage {
+                rows.append(makeRow(title: String(localized: "Keyboard language"), detail: keyboardLanguage, chevron: true, selected: false, showsTopDivider: true) { [weak self] in
+                    self?.onNextKeyboardLanguage?()
+                })
             }
             if let compact = compactKeyboard {
                 // A switch, lit with a checkmark while on, as Translate's is.

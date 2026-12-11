@@ -168,3 +168,47 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardCompact") as? Bool, true)
     }
 }
+
+/// Settings › Keyboard › Haptics' feel pad and Swipe space bar to switch language.
+@MainActor
+final class KeyboardFeelSettingsTests: XCTestCase {
+    private func settings() throws -> (FullKeyboardSettings, UserDefaults, String) {
+        let suite = "KeyboardFeelSettingsTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        return (FullKeyboardSettings(defaults: defaults), defaults, suite)
+    }
+
+    /// Until the pad is touched, the feel is the chosen strength's, as Core Haptics played it;
+    /// a feel set on the pad is kept, and stays within the ranges.
+    func testTheHapticFeelStartsFromTheStrengthAndIsKept() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 0.45, sharpness: 0.85), "Light")
+        settings.hapticStrength = .strong
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 1, sharpness: 0.65))
+        settings.hapticFeel = KeyHapticFeel(intensity: 0.3, sharpness: 0.2)
+        XCTAssertEqual(FullKeyboardSettings(defaults: defaults).hapticFeel, KeyHapticFeel(intensity: 0.3, sharpness: 0.2))
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardHapticIntensity") as? Double, 0.3)
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardHapticSharpness") as? Double, 0.2)
+        XCTAssertEqual(KeyHapticFeel(intensity: 0, sharpness: 2), KeyHapticFeel(intensity: 0.15, sharpness: 1), "clamped")
+        XCTAssertEqual(CoreHapticsKeyTickDriver.profile(for: .medium), .init(intensity: 0.75, sharpness: 0.85))
+    }
+
+    /// Without Core Haptics, UIKit's nearest style: Light and Medium stay rigid and Strong
+    /// medium, as before the pad; a dull feel is soft.
+    func testUIKitTicksFollowTheFeelsSharpness() {
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.light)), .rigid)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.medium)), .rigid)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(.strong)), .medium)
+        XCTAssertEqual(FullKeyboardView.keyTickStyle(KeyHapticFeel(intensity: 0.5, sharpness: 0.1)), .soft)
+        XCTAssertEqual(FullKeyboardView.keyTickIntensity(KeyHapticFeel(intensity: 0.6, sharpness: 0.5)), 0.6, accuracy: 1e-9)
+    }
+
+    func testTheSpaceBarSwipeIsOffByDefault() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(settings.spaceSwipeSwitchesLanguage)
+        settings.spaceSwipeSwitchesLanguage = true
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardSpaceSwipeSwitchesLanguage") as? Bool, true)
+    }
+}

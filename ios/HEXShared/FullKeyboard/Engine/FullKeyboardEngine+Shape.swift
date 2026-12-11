@@ -9,6 +9,8 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var gboard = false
     var compact = false
     var compactShowsStrip = false
+    /// Settings › Labs › Swipe space bar to switch language: off, only the hold moves the cursor.
+    var spaceSwipeSwitchesLanguage = true
 
     /// Whether the layout drops its strip now.
     var compactNow: Bool { compact && !compactShowsStrip }
@@ -29,5 +31,10 @@ extension FullKeyboardEngine {
     var compactShowsStrip: Bool {
         get { shape.compactShowsStrip }
         set { shape.compactShowsStrip = newValue }
+    }
+
+    var spaceSwipeSwitchesLanguage: Bool {
+        get { shape.spaceSwipeSwitchesLanguage }
+        set { shape.spaceSwipeSwitchesLanguage = newValue }
     }
 }
