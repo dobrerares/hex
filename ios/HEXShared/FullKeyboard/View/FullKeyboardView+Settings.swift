@@ -9,7 +9,9 @@ extension FullKeyboardView {
     /// Settings › Keyboard › Hex key: Right (the strip's trailing end) or Left (its leading
     /// end), kept in `HexKeyPlacement.current` too for typing logs.
     func syncHexPlacement() {
-        let placement = hexPlacementOverride ?? FullKeyboardSettings().hexKeyPlacement
+        let settings = FullKeyboardSettings()
+        // Compact keyboard has no strip: the Hex key goes into the space bar.
+        let placement: HexKeyPlacement = settings.compactKeyboard ? .inSpace : hexPlacementOverride ?? settings.hexKeyPlacement
         HexKeyPlacement.current = placement
         guard engine.hexPlacement != placement else { return }
         plane.cancelAllTouches()
@@ -18,21 +20,47 @@ extension FullKeyboardView {
         setNeedsLayout()
     }
 
-    /// Settings › Keyboard › Number row: the keyboard grows by the row, so the host is asked
-    /// for the new height. Settings › Keyboard › Key flicks (iPad) is read here too.
+    /// Settings › Keyboard › Number row and Gboard layout, and the Hex menu's Compact keyboard:
+    /// the keyboard's height changes with each, so the host is asked for the new height.
+    /// Settings › Keyboard › Key flicks (iPad) is read here too.
     func syncNumberRow() {
-        let flicks = FullKeyboardSettings().keyFlicks
+        let settings = FullKeyboardSettings()
+        let flicks = settings.keyFlicks
         if KeyboardFlicks.isEnabled != flicks {
             KeyboardFlicks.isEnabled = flicks
             plane.setNeedsDisplay()
         }
-        let shows = FullKeyboardSettings().numberRow
-        guard engine.showsNumberRow != shows else { return }
+        let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboard
+        guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
-        engine.showsNumberRow = shows
+        engine.performBatchUpdates {
+            engine.showsNumberRow = shows
+            engine.gboardLayout = gboard
+            engine.compact = compact
+        }
         setNeedsLayout()
         onPreferredHeightChange?()
+    }
+
+    /// The Hex menu's Compact keyboard switched: saved for the next time the keyboard shows,
+    /// and applied now.
+    func setCompactKeyboard(_ on: Bool) {
+        typingLog?.ui("compact_keyboard", [TypingLogField("on", .bool(on))])
+        FullKeyboardSettings().compactKeyboard = on
+        dismissStyleMenu()
+        syncHexPlacement()
+        syncNumberRow()
+    }
+
+    /// Compact keyboard's strip comes back while dictation, the emoji panel or the clipboard
+    /// shows (they live in it), at the same height: the keys make room
+    /// (`KeyboardMetrics.fitted(toHeight:)`).
+    func syncCompactStrip() {
+        let shows = showsRecording || emojiPanel != nil || clipboardPanel != nil
+        guard engine.compactShowsStrip != shows else { return }
+        engine.compactShowsStrip = shows
+        setNeedsLayout()
     }
 
     /// Settings › Labs › Join the keyboard when unfolded: the Duo unfolded upright draws

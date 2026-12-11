@@ -53,7 +53,7 @@ final class FullKeyboardView: UIView {
     private var didApplyPalette = false
     private var subscriptions: Set<AnyCancellable> = []
     private var modelRefreshPending = false
-    var showsRecording = false
+    var showsRecording = false { didSet { syncCompactStrip() } }
     /// The Hex key's last tap or hold started a dictation here (not by opening Hex).
     private var dictatingFromHexKey = false
     /// A finger on the bar where no word is: holding it dictates as holding the Hex key does.
@@ -130,7 +130,7 @@ final class FullKeyboardView: UIView {
     var clipboardHistoryOverride: Bool? { didSet { syncClipboardHistory(checkPasteboard: false); refreshStrip() } }
     var clipboardStore: ClipboardHistoryStore = .shared
     lazy var clipboardReader = ClipboardHistoryReader(store: clipboardStore, tracker: clipboard)
-    var clipboardPanel: ClipboardPanelView?
+    var clipboardPanel: ClipboardPanelView? { didSet { syncCompactStrip() } }
     /// What the strip's Paste chip offers now.
     var stripOffer: KeyboardClipboardOffer?
     /// Settings › Labs › Hide word suggestions: the strip keeps its height, chips,
@@ -181,7 +181,7 @@ final class FullKeyboardView: UIView {
         return created
     }
     var emojiLibrary: EmojiLibrary?
-    var emojiPanel: EmojiPanelView?
+    var emojiPanel: EmojiPanelView? { didSet { syncCompactStrip() } }
     var emojiSearchField: EmojiSearchField?
     var emojiResults: EmojiRowView?
     var emojiResultEntries: [Int] = []
@@ -411,7 +411,8 @@ final class FullKeyboardView: UIView {
     /// The strip and the keys, without the lift.
     private var keysHeight: CGFloat {
         KeyboardLayout.height(
-            for: orientation, posture: engine.posture, phoneSize: engine.phoneSize, pad: engine.pad, numberRow: engine.hasNumberRow
+            for: orientation, posture: engine.posture, phoneSize: engine.phoneSize, pad: engine.pad, numberRow: engine.hasNumberRow,
+            gboard: engine.gboardLayout, compact: engine.compact
         )
     }
 
@@ -765,6 +766,7 @@ final class FullKeyboardView: UIView {
         hexKey.cornerRadius = layout.metrics.cornerRadius
         if let hex = layout.key(.hex) {
             hexKey.inStrip = hex.row < 0
+            hexKey.inSpace = hex.row == 3 && layout.hexPlacement == .inSpace
             // Bounds and centre: the key may be mid-scale as the recording bar comes and goes.
             let hit = hex.hitFrame.offsetBy(dx: 0, dy: lift)
             hexKey.bounds = CGRect(origin: .zero, size: hit.size)
@@ -1302,6 +1304,10 @@ final class FullKeyboardView: UIView {
             ])
             self?.model.onStyleSelected?(style)
             self?.dismissStyleMenu()
+        }
+        if engine.pad == nil, engine.posture == .phone {
+            menu.compactKeyboard = engine.compact
+            menu.onCompactToggle = { [weak self] on in self?.setCompactKeyboard(on) }
         }
         menu.onDismiss = { [weak self] in self?.dismissStyleMenu() }
         addSubview(menu)

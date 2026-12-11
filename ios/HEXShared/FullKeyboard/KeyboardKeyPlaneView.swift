@@ -173,7 +173,8 @@ final class KeyboardKeyPlaneView: UIView {
             case .space:
                 // Apple's space bar unshades as it becomes the trackpad.
                 let fill = pressed.contains(.space) && !hideGlyphs ? palette.spaceHeldFill : palette.keyFill
-                context.fillKeycap(frame, fill: fill, shadow: palette.keyShadow, radius: radius)
+                // With the Hex key inside it (Compact keyboard), one keycap under both.
+                context.fillKeycap(pixelAligned(layout.spaceKeycap(for: key)), fill: fill, shadow: palette.keyShadow, radius: radius)
                 guard showGlyphs(), let spaceLabel else { continue }
                 drawText(
                     spaceLabel,

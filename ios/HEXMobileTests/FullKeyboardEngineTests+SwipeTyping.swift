@@ -182,7 +182,7 @@ extension FullKeyboardEngineTests {
 
     /// Without the switch, or on an iPad, the keys have no number row.
     func testNumberRowNeedsItsSwitchAndAnIPhone() {
-        XCTAssertFalse(engine.layout.hasNumberRow, "off by default")
+        XCTAssertFalse(engine.layout.hasNumberRow, "without the engine switch")
         engine.showsNumberRow = true
         XCTAssertTrue(engine.layout.hasNumberRow)
         engine.pad = .docked(.mini)

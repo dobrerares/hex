@@ -105,6 +105,8 @@ struct FullKeyboardSettings {
         static let hideWordSuggestions = "experiments.hideWordSuggestions"
         static let hexKeyOnLeft = "settings.keyboardHexKeyLeft"
         static let numberRow = "settings.keyboardNumberRow"
+        static let gboardLayout = "settings.keyboardGboardLayout"
+        static let compactKeyboard = "settings.keyboardCompact"
         static let keyFlicks = "settings.keyboardKeyFlicks"
         static let dictationBarAutoStart = "settings.dictationBarAutoStart"
         static let joinKeyboardWhenUnfolded = "experiments.joinKeyboardWhenUnfolded"
@@ -384,12 +386,26 @@ struct FullKeyboardSettings {
     }
 
     /// Settings › Keyboard › Number row: 1 to 0 in a row of their own above the letters on an
-    /// iPhone, on every page but 123 (whose top row is the same digits). Off by default, where
-    /// the keys stay exactly on Apple's rows; on, the keyboard grows upward by the row and every
-    /// row below stays where it was (`KeyboardMetrics.withNumberRow`).
+    /// iPhone, on every page but 123 (whose top row is the same digits). On by default;
+    /// the keyboard grows upward by the row and every row below stays where it was.
     var numberRow: Bool {
-        get { defaults?.bool(forKey: Key.numberRow) ?? false }
+        get { defaults?.object(forKey: Key.numberRow) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.numberRow) }
+    }
+
+    /// Settings › Keyboard › Gboard layout: an iPhone's keys in Gboard's proportions (taller
+    /// keycaps, tighter gaps, shift, delete, 123 and return a pitch and a half wide;
+    /// `KeyboardMetrics.gboarded`) rather than Apple's. On by default.
+    var gboardLayout: Bool {
+        get { defaults?.object(forKey: Key.gboardLayout) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.gboardLayout) }
+    }
+
+    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,
+    /// and the Hex key inside the space bar (`KeyboardMetrics.compacted`). Off by default.
+    var compactKeyboard: Bool {
+        get { defaults?.bool(forKey: Key.compactKeyboard) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboard) }
     }
 
     /// Settings › Keyboard › Key flicks (iPad): pulling a docked iPad key down types the
@@ -418,12 +434,12 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue, forKey: Key.dvorakPunctuation) }
     }
 
-    /// Settings › Labs › Comma and period keys (off by default): a comma just left of the
+    /// Settings › Labs › Comma and period keys (on by default): a comma just left of the
     /// space bar and a period just right of it, both a letter wide, on an iPhone's letters page
     /// in a text field. Where Dvorak punctuation is drawn its row 1 already has both, so they
     /// aren't added again. Stored as `experiments.commaPeriodKeys`.
     var commaPeriodKeys: Bool {
-        get { defaults?.bool(forKey: Key.commaPeriodKeys) ?? false }
+        get { defaults?.object(forKey: Key.commaPeriodKeys) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.commaPeriodKeys) }
     }
 

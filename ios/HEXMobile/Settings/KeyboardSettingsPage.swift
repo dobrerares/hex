@@ -221,6 +221,14 @@ struct KeyboardSettingsPage: View {
                             detail: String(localized: "Shows 1 to 0 above the letters"),
                             isOn: binding(\.numberRow)
                         )
+
+                        SettingsDivider()
+
+                        SettingsToggleRow(
+                            title: String(localized: "Gboard layout"),
+                            detail: String(localized: "Taller keys with wider shift, delete and return"),
+                            isOn: binding(\.gboardLayout)
+                        )
                     }
                 }
             }

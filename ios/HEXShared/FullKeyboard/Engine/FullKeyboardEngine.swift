@@ -166,7 +166,7 @@ final class FullKeyboardEngine {
     var hexPlacement: HexKeyPlacement = .stripTrailing {
         didSet { if hexPlacement != oldValue { rebuildLayout(cause: "hex_placement") } }
     }
-    /// Settings › Keyboard › Number row (off by default): 1 to 0 above row 1, on an iPhone.
+    /// Settings › Keyboard › Number row: 1 to 0 above row 1, on an iPhone.
     var showsNumberRow = false {
         didSet { if showsNumberRow != oldValue { rebuildLayout(cause: "number_row") } }
     }
@@ -181,7 +181,7 @@ final class FullKeyboardEngine {
     var dvorakPunctuation = false {
         didSet { if dvorakPunctuation != oldValue { rebuildLayout(cause: "dvorak_punctuation") } }
     }
-    /// Settings › Labs › Comma and period keys (off by default): a comma left of the
+    /// Settings › Labs › Comma and period keys: a comma left of the
     /// space bar and a period right of it on an iPhone's letters page in a text field, unless
     /// Dvorak punctuation already puts them on row 1.
     var commaPeriodKeys = false {
@@ -193,7 +193,12 @@ final class FullKeyboardEngine {
     var quickAccentsEnabled = false
     /// Whether the keys have the number row's band: its switch is on and this is an iPhone (the
     /// iPad keeps Apple's rows; `KeyboardMetrics.for`).
-    var hasNumberRow: Bool { showsNumberRow && pad == nil }
+    var hasNumberRow: Bool { showsNumberRow && pad == nil && !compact }
+    /// Settings › Keyboard › Gboard layout, and the Hex menu's Compact keyboard (no strip or number
+    /// row; the Hex key in the space bar), whose strip comes back while `compactShowsStrip`.
+    var gboardLayout = false { didSet { if gboardLayout != oldValue { rebuildLayout(cause: "gboard_layout") } } }
+    var compact = false { didSet { if compact != oldValue { rebuildLayout(cause: "compact") } } }
+    var compactShowsStrip = false { didSet { if compactShowsStrip != oldValue { rebuildLayout(cause: "compact_strip") } } }
     /// The letters, accents and spelling dictionary (Settings › Keyboard › Languages).
     var language: KeyboardLanguage = .english {
         didSet {
@@ -1476,6 +1481,7 @@ final class FullKeyboardEngine {
             joinsUnfoldedKeyboard: joinsUnfoldedKeyboard,
             dvorakPunctuation: dvorakPunctuation,
             commaPeriodKeys: commaPeriodKeys,
+            gboard: gboardLayout, compact: compact && !compactShowsStrip,
             availableHeight: availableHeight
         )
         autocorrect.setKeys(layout.language, letters: layout.letters)

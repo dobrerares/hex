@@ -1107,7 +1107,7 @@ measured in the simulator.
 
 ## Number row (full keyboard, iPhone)
 
-Settings › Keyboard › Number row (off by default,
+Settings › Keyboard › Number row (on by default,
 `settings.keyboardNumberRow`, App Group) puts 1 to 0 in a row of their own above row 1, in
 every language and posture, upright and turned. Off, nothing changes. On, the keyboard
 grows upward by the row and every row below stays on Apple's lines (iOS keeps a keyboard
@@ -1127,6 +1127,26 @@ number row shrinks with the others (`KeyboardMetrics.fitted`). The iPad keeps Ap
 for now: its docked keyboards would need Apple's own number row on the 13-inch and room
 above the strip on the others. There the switch is hidden (Hex is an iPhone app, so the page
 reads the device's model, not its idiom), and Key flicks takes its place.
+
+## Gboard layout and Compact keyboard (full keyboard)
+
+Settings › Keyboard › Gboard layout (on by default, `settings.keyboardGboardLayout`, App
+Group) draws an iPhone's keys in Gboard's (Android) proportions instead of Apple's
+(`KeyboardMetrics.gboarded`, `KeyboardLayout+Gboard.swift`): 45 pt keycaps on a 54 pt row
+pitch (43 pt on a Home-button iPhone, 48 pt on a Plus or Pro Max, 34 pt turned), 5 pt gaps,
+3 pt side margins and 6 pt corners. Shift, delete, 123 and return are a pitch and a half wide,
+so row 3's seven letters sit on rows 1 and 2's columns (z under s). Every other bottom-row key
+(the globe, emoji, a Hex key beside space, and Comma and period keys' comma and period) is a
+letter wide. The strip, the room under row 4 and the number row's share of a row stay as
+they are, so only the keys change. The iPad and the Duo keep Apple's rows.
+
+The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
+default, iPhone only) drops the suggestion strip and the number row and puts the Hex key in
+the space bar's trailing end, a letter wide, drawn as one keycap with it
+(`KeyboardLayout+Compact.swift`). Tap, hold and drag work on it as they do on the strip's Hex
+key. Dictation, the emoji panel and the clipboard live in the strip, so it comes back while
+they show, at the compact keyboard's height: the keys shrink to make room
+(`KeyboardMetrics.fitted`). A number pad keeps its strip and Hex key the same way.
 
 ## Web search fields (full keyboard)
 
@@ -1189,7 +1209,7 @@ screenshots beside Apple's; no physical iPhone run checks it.
 ## Comma and period keys (full keyboard, iPhone)
 
 Settings › Labs › Comma and
-period keys (off by default, `experiments.commaPeriodKeys`, App Group) puts a comma just
+period keys (on by default, `experiments.commaPeriodKeys`, App Group) puts a comma just
 left of the space bar and a period just right of it, both a letter wide, on the letters page
 in a plain text field. On the joined keyboard the comma starts where the bar used to start
 and the period ends where it used to end, the bar moving inward at both ends; on the Duo's

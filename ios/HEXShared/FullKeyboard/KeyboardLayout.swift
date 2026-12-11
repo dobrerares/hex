@@ -227,6 +227,9 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// The strip is Apple's prediction bar (`withAppleBar(turned:)`): as thick as Apple's, its
     /// words on Apple's line and a pending word in Apple's cell-wide bubble.
     var appleBar = false
+    /// Settings › Keyboard › Gboard layout: Gboard's proportions on an iPhone
+    /// (`KeyboardMetrics.gboard`); false everywhere else.
+    var gboard = false
 
     /// Apple's keycap corners (iOS 27.2: the same on every iPhone, measured from screenshots
     /// against keys Hex drew at known radii).
@@ -397,12 +400,16 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         phoneSize: KeyboardPhoneSize = .regular,
         pad: KeyboardPadPlacement? = nil,
         numberRow: Bool = false,
-        joinsUnfoldedKeyboard: Bool = false
+        joinsUnfoldedKeyboard: Bool = false,
+        gboard: Bool = false,
+        compact: Bool = false
     ) -> KeyboardMetrics {
-        let rows = letterRows(
+        var rows = letterRows(
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset,
             phoneSize: phoneSize, pad: pad, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard
         )
+        if gboard, pad == nil, posture == .phone { rows = rows.gboarded(orientation, phoneSize: phoneSize) }
+        if compact, pad == nil, posture == .phone { return rows.compacted() }
         return numberRow && pad == nil ? rows.withNumberRow() : rows
     }
 
@@ -522,6 +529,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
             numberRowHeight: numberRowHeight
         )
         m.appleBar = appleBar
+        m.gboard = gboard
         return m
     }
 
@@ -551,6 +559,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
             numberRowHeight: numberRowHeight * scale
         )
         fitted.appleBar = appleBar
+        fitted.gboard = gboard
         return fitted
     }
 
@@ -570,6 +579,9 @@ nonisolated enum HexKeyPlacement: String, CaseIterable, Sendable {
     case leftOfSpace
     case stripLeading
     case stripTrailing
+    /// The Hex menu's Compact keyboard: inside the space bar's trailing end, as one keycap with
+    /// it, since the strip is gone (`KeyboardLayout.addHexKeyInSpace`).
+    case inSpace
 
     /// The keyboard's, for typing logs: `FullKeyboardView` keeps Settings › Keyboard › Hex key
     /// (`FullKeyboardSettings.hexKeyPlacement`) here; layouts take theirs as a parameter. The
@@ -585,6 +597,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
     /// 39.5 pt pitch, 50.2 on the Pro Max's 43.3, 42 on the SE's 36.8; iOS 27.2). A fixed
     /// 1.34 letters was half a point narrow on the 17 Pro.
     static func modifierWidth(letterWidth: CGFloat, gap: CGFloat, metrics: KeyboardMetrics? = nil) -> CGFloat {
+        if metrics?.gboard == true { return gboardModifierPitches * (letterWidth + gap) - gap }
         if let ratio = metrics?.modifierLetterRatio { return ratio * letterWidth }
         return 1.227 * (letterWidth + gap) - 3
     }
@@ -651,6 +664,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         joinsUnfoldedKeyboard: Bool = false,
         dvorakPunctuation: Bool = false,
         commaPeriodKeys: Bool = false,
+        gboard: Bool = false,
+        compact: Bool = false,
         availableHeight: CGFloat? = nil
     ) {
         self.width = width
@@ -660,7 +675,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let letters = pad?.isDocked == true && language == .german && offered == .own ? .qwertz : offered
         self.letters = letters
         // Docked on an iPad the Hex key is on the bottom row, where Apple's dictation key is.
-        self.hexPlacement = pad?.isDocked == true ? .leftOfSpace : hexPlacement
+        // Compact keyboard's place in the space bar is an iPhone's only: elsewhere the strip has it.
+        let placement: HexKeyPlacement = hexPlacement == .inSpace && (pad != nil || posture != .phone) ? .stripTrailing : hexPlacement
+        self.hexPlacement = pad?.isDocked == true ? .leftOfSpace : placement
         self.orientation = orientation
         self.layer = layer
         self.field = field
@@ -679,7 +696,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let innerWidth = width - 2 * self.horizontalInset
         var metrics = KeyboardMetrics.for(
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset, phoneSize: phoneSize, pad: pad,
-            numberRow: numberRow, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard
+            numberRow: numberRow, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard, gboard: gboard,
+            // A number pad keeps the strip, where its Hex key is, and fits its keys under it.
+            compact: compact && !field.isNumberPad
         )
         if let availableHeight { metrics = metrics.fitted(toHeight: availableHeight) }
         self.metrics = metrics
@@ -688,7 +707,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             split = nil
             keys = Self.buildNumberPadKeys(
                 width: width, metrics: metrics, orientation: orientation, posture: posture, phoneSize: phoneSize,
-                decimal: field == .decimalPad, showsGlobe: showsGlobe, inset: self.horizontalInset, hexPlacement: hexPlacement,
+                decimal: field == .decimalPad, showsGlobe: showsGlobe, inset: self.horizontalInset, hexPlacement: placement,
                 joinsUnfoldedKeyboard: joinsUnfoldedKeyboard
             )
             return
@@ -716,7 +735,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 inset: self.horizontalInset,
                 language: language,
                 letters: letters,
-                hexPlacement: hexPlacement,
+                hexPlacement: placement,
                 dvorakPunctuation: self.dvorakPunctuation,
                 commaPeriodKeys: self.commaPeriodKeys
             )
@@ -733,7 +752,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 inset: self.horizontalInset,
                 language: language,
                 letters: letters,
-                hexPlacement: hexPlacement,
+                hexPlacement: placement,
                 joinedUnfoldedWide: joinsUnfoldedKeyboard && posture == .unfoldedWide && orientation == .portrait,
                 dvorakPunctuation: self.dvorakPunctuation,
                 commaPeriodKeys: self.commaPeriodKeys
@@ -771,9 +790,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         posture: KeyboardPosture = .phone,
         phoneSize: KeyboardPhoneSize = .regular,
         pad: KeyboardPadPlacement? = nil,
-        numberRow: Bool = false
+        numberRow: Bool = false,
+        gboard: Bool = false,
+        compact: Bool = false
     ) -> CGFloat {
-        KeyboardMetrics.for(orientation, posture: posture, phoneSize: phoneSize, pad: pad, numberRow: numberRow).totalHeight
+        KeyboardMetrics.for(
+            orientation, posture: posture, phoneSize: phoneSize, pad: pad, numberRow: numberRow, gboard: gboard, compact: compact
+        ).totalHeight
     }
 
     var totalHeight: CGFloat { metrics.totalHeight }
@@ -1104,9 +1127,11 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         let isCompactBottomRow = showsGlobe || showsEmoji || layoutField != .text
         // Docked on an iPad, the email and web rows' function keys are one letter wide, as Apple's
         // are there, so the hide-keyboard key fits beside them.
-        let functionW = m.pad?.isDocked == true ? referenceW : modW
-        let switchW = isCompactBottomRow ? functionW : referenceW * bottomSwitchWidthRatio
-        let returnW = isCompactBottomRow ? (referenceW * compactReturnWidthRatio) : (referenceW * returnWidthRatio + m.gap)
+        // Gboard's are a pitch and a half for the page key and return, one letter for the rest.
+        let functionW = m.pad?.isDocked == true || m.gboard ? referenceW : modW
+        let switchW = m.gboard ? modW : isCompactBottomRow ? functionW : referenceW * bottomSwitchWidthRatio
+        let returnW = m.gboard ? modW
+            : isCompactBottomRow ? (referenceW * compactReturnWidthRatio) : (referenceW * returnWidthRatio + m.gap)
         var leading: [(KeyKind, CGFloat, String)] = field.isNumberPad ? [] : [
             layer == .letters
                 ? (.layerSwitch(.numbers), switchW, "123")
@@ -1123,7 +1148,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         }
         var trailing = layoutField.keysRightOfSpace(width: referenceW, includingPeriod: !punctuation)
         if placement == .rightOfSpace {
-            trailing.append((.hex, modW, "hex"))
+            trailing.append((.hex, m.gboard ? referenceW : modW, "hex"))
         }
         trailing.append((.returnKey, returnW, "return"))
         if m.pad?.isDocked == true {
@@ -1158,7 +1183,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             }
             add(.space, row: 3, x: spaceStart, w: max(lw, spaceEnd - spaceStart), label: "space")
             add(.returnKey, row: 3, x: returnStart, w: right - returnStart, label: "return")
-        } else if layoutField == .text || layoutField == .webSearch && m.bottomRowReturnColumn == nil,
+        } else if layoutField == .text || layoutField == .webSearch && m.bottomRowReturnColumn == nil, !m.gboard,
                   m.keyHeight >= 40 || m.pad == .floating || joinedUnfoldedWide {
             // Apple's portrait bottom row stands on row 3's letter columns: 123 (and emoji, or
             // the globe on a Home-button iPhone) share the width from the edge to z's right edge,
@@ -1243,6 +1268,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // a period just right of it, taking their width from it, where the bar still holds a
         // letter-wide key and a space besides both.
         if commaPeriodKeys { Self.addCommaPeriodKeys(to: &drawn, keyWidth: referenceW, gap: m.gap) }
+        if placement == .inSpace { Self.addHexKeyInSpace(to: &drawn, keyWidth: referenceW) }
 
         // Touch targets: split every gap down the middle; outer keys reach the edges, and row 1
         // the gap under the strip (or the strip's bottom band).
@@ -1261,7 +1287,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                 let x0 = i == 0 ? 0 : (rowKeys[i - 1].frame.maxX + item.frame.minX) / 2
                 let x1 = i == rowKeys.count - 1 ? width : (item.frame.maxX + rowKeys[i + 1].frame.minX) / 2
                 var hit = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-                if row == 3, item.kind == .space, i > 0, rowKeys[i - 1].kind == .emoji {
+                if row == 3, item.kind == .space, i > 0, rowKeys[i - 1].kind == .emoji, !m.gboard {
                     // Apple's emoji key takes only the middle of its keycap, leaving a 9 pt strip
                     // beside the space bar that types nothing. Space takes half of it, keeping a
                     // 4.5 pt dead buffer beside emoji so a thumb aimed at it doesn't type space.
@@ -1275,7 +1301,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
                     hit.size.height = item.frame.maxY - y0
                     spaceBand = (min(spaceBand?.0 ?? x0, x0), max(spaceBand?.1 ?? x1, x1))
                 }
-                if item.kind == .emoji, row == 3, m.keyHeight >= 40 {
+                if item.kind == .emoji, row == 3, m.keyHeight >= 40, !m.gboard {
                     // Apple's emoji key takes taps only well inside its keycap, 6 pt in from each
                     // side and 7.5 pt below its top, and the margins around it type nothing:
                     // a finger aimed at 123 or space that lands near it doesn't switch keyboards.

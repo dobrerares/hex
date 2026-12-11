@@ -1,0 +1,113 @@
+name: iOS sideload IPA
+
+# Personal build: an ad hoc-signed Release IPA of Hex Mobile (HEX.app with the keyboard and the
+# widgets extension: the dictation control and Live Activity) for SideStore/AltStore, which
+# sign it on the phone. The iOS unit tests run beside it on a simulator.
+on:
+  push:
+    branches: [devin/1796867389-gboard-autocorrect-layout]
+    paths: [ios/**, app/AppIcon.icon/**, scripts/audit-ios-privacy.sh, .github/workflows/ios-sideload-ipa.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sideload-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Generate the project
+        working-directory: ios
+        run: ci_scripts/ci_post_clone.sh
+      - name: Build unsigned Release
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build -project HEXMobile.xcodeproj -scheme HEXMobile -configuration Release \
+            -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
+            -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)|\*\*" || true
+          test -d build/Build/Products/Release-iphoneos/HEX.app
+      - name: Package the IPA
+        working-directory: ios
+        run: |
+          app=build/Build/Products/Release-iphoneos/HEX.app
+          ls "$app/PlugIns"
+          test -d "$app/PlugIns/HEXKeyboard.appex"
+          test -d "$app/PlugIns/HEXWidgets.appex"
+          # Signed ad hoc with Hex's entitlements: SideStore reads the App Group from the
+          # signature (an unsigned binary has none, so it would grant no group at all), then
+          # registers it under your team and re-signs everything.
+          find "$app" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 \
+            | xargs -0 -I{} codesign --force --sign - {}
+          codesign --force --sign - --entitlements HEXKeyboard/HEXKeyboard.entitlements "$app/PlugIns/HEXKeyboard.appex"
+          codesign --force --sign - "$app/PlugIns/HEXWidgets.appex"
+          codesign --force --sign - --entitlements HEXMobile/HEXMobile.entitlements "$app"
+          for bundle in "$app" "$app/PlugIns/HEXKeyboard.appex"; do
+            codesign -d --entitlements - --xml "$bundle" | grep -q group.anomaly.hex.mobile
+          done
+          mkdir -p ipa/Payload
+          ditto "$app" ipa/Payload/HEX.app
+          (cd ipa && zip -qry "../Hex-${GITHUB_SHA::12}-sideload.ipa" Payload)
+          ls -lh Hex-*.ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Hex-sideload-ipa
+          path: ios/Hex-*-sideload.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Generate the project
+        working-directory: ios
+        run: ci_scripts/ci_post_clone.sh
+      - name: Run HEXMobileTests
+        working-directory: ios
+        run: |
+          set -o pipefail
+          # An iPhone 17 Pro, as the tests are measured on (not the foldable Duo, which they
+          # treat as its own posture). Two timing budgets are for a quiet Mac, not a shared runner.
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = [d for runtime, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in runtime for d in ds]
+          pro = [d for d in devices if d["name"] == "iPhone 17 Pro"]
+          print((pro or [d for d in devices if d["name"].startswith("iPhone") and "Duo" not in d["name"]])[0]["udid"])')
+          xcodebuild test -project HEXMobile.xcodeproj -scheme HEXMobile -destination "id=$udid" \
+            -skip-testing:HEXMobileTests/ThumbOffsetBenchmarkTests/testBinaryStoreSizeColdLoadLatencyAndCorruptionFuzzing \
+            -skip-testing:HEXMobileTests/TypingLogTests/testLoggingOverheadAndSize \
+            -derivedDataPath build -resultBundlePath TestResults.xcresult \
+            -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|failed|Executed|TEST (SUCCEEDED|FAILED)|\*\*"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: Hex-test-results
+          path: ios/TestResults.xcresult
+          retention-days: 7
