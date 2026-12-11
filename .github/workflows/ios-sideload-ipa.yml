@@ -5,7 +5,9 @@ name: iOS sideload IPA
 # sign it on the phone. The iOS unit tests run beside it on a simulator.
 on:
   push:
-    branches: [devin/1796867389-gboard-autocorrect-layout]
+    branches: [dev]
+    paths: [ios/**, app/AppIcon.icon/**, scripts/audit-ios-privacy.sh, .github/workflows/ios-sideload-ipa.yml]
+  pull_request:
     paths: [ios/**, app/AppIcon.icon/**, scripts/audit-ios-privacy.sh, .github/workflows/ios-sideload-ipa.yml]
   workflow_dispatch:
 
