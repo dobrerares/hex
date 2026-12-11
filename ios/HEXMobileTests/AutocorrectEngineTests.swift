@@ -1857,6 +1857,7 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertTrue(settings.swipesIn(.spanish))
         XCTAssertTrue(settings.swipesIn(.french), "French (France) reads its own model")
         XCTAssertTrue(settings.swipesIn(.polish))
+        XCTAssertTrue(settings.swipesIn(.romanian), "Romanian reads its own model (ro.hextm)")
         XCTAssertTrue(settings.swipesIn(.italian), "the bundled Italian model supports the multilingual swipe experiment")
         XCTAssertFalse(settings.swipesIn(.frenchCanadian), "no fr-CA model yet")
         XCTAssertFalse(settings.swipesIn(.german), "German needs its model first")
@@ -1872,6 +1873,7 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertTrue(settings.swipesIn(.spanish))
         XCTAssertFalse(settings.swipesIn(.french), "off, French keeps a drag as a slide to another key")
         XCTAssertFalse(settings.swipesIn(.polish))
+        XCTAssertFalse(settings.swipesIn(.romanian))
         XCTAssertFalse(settings.swipesIn(.german))
     }
 

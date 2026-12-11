@@ -678,8 +678,9 @@ Known gaps in these languages:
 - Polish has no language-specific never-suggest rows (only the shared
   ones), so a swipe's top reading isn't filtered for language-specific offensive
   words there.
-- The decoder's parameters are tuned on English and Spanish, so French, Polish and
-  German accuracy is unmeasured.
+- The decoder's parameters are tuned on English and Spanish, so French, Polish,
+  Romanian and German accuracy is unmeasured. Romanian swipes on its own model
+  (`ro.hextm`): ă, â, î, ș and ț are read on their base keys.
 
 ## Record typing logs (Settings › Privacy › Advanced › Record typing logs)
 
