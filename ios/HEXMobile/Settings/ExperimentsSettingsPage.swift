@@ -73,6 +73,7 @@ struct ExperimentsSettingsPage: View {
 
     var body: some View {
         SettingsPageScaffold(title: "Labs") {
+            yourTweaksSection
             dictationSection
             outputSection
             languagesSection
@@ -334,6 +335,37 @@ struct ExperimentsSettingsPage: View {
                 isOn: keyboardBinding(\.germanSpatialAutocorrect)
             )
             .disabled(!spatialAutocorrectOn)
+        }
+    }
+
+    /// This fork's own changes, together so they're easy to find and turn off: each switch turns
+    /// its tweak fully off (`FullKeyboardSettings`, docs/keyboard.md › This fork's Labs switches).
+    @ViewBuilder
+    private var yourTweaksSection: some View {
+        SettingsSectionHeader(title: "Your tweaks")
+
+        SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Gboard layout"),
+                detail: String(localized: "iOS's keys with Gboard's rows: wider shift, delete, 123 and return"),
+                isOn: keyboardBinding(\.gboardLayout)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Compact keyboard"),
+                detail: String(localized: "The Hex key's menu can hide the suggestions and number row"),
+                isOn: keyboardBinding(\.compactKeyboardMenu)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Swipe space bar to switch language"),
+                detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Hex key's menu."),
+                isOn: keyboardBinding(\.spaceSwipeSwitchesLanguage)
+            )
 
             SettingsDivider()
 
@@ -350,7 +382,20 @@ struct ExperimentsSettingsPage: View {
                 detail: String(localized: "A swipe reads your second keyboard language too, as Gboard mixes its languages"),
                 isOn: keyboardBinding(\.bilingualSwipe)
             )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Haptic feel pad"),
+                detail: String(localized: "Set key taps' strength and sharpness on a pad in Settings › Keyboard"),
+                isOn: keyboardBinding(\.hapticFeelPad)
+            )
         }
+
+        Text(String(localized: "Also yours, in Settings › Keyboard: Number row height, and the number row and Labs' comma and period keys on by default."))
+            .font(.footnote)
+            .foregroundStyle(HexTheme.textFaint)
+            .padding(.horizontal, 16)
     }
 
     @ViewBuilder
@@ -358,30 +403,6 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Keyboard layout")
 
         SettingsCard {
-            SettingsToggleRow(
-                title: String(localized: "Gboard layout"),
-                detail: String(localized: "Taller keys with wider shift, delete and return"),
-                isOn: keyboardBinding(\.gboardLayout)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Compact keyboard"),
-                detail: String(localized: "The Hex key's menu can hide the suggestions and number row"),
-                isOn: keyboardBinding(\.compactKeyboardMenu)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Swipe space bar to switch language"),
-                detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard"),
-                isOn: keyboardBinding(\.spaceSwipeSwitchesLanguage)
-            )
-
-            SettingsDivider()
-
             SettingsToggleRow(
                 title: String(localized: "Comma and period keys"),
                 detail: String(localized: "Comma and period beside the space bar"),
@@ -590,14 +611,6 @@ struct ExperimentsSettingsPage: View {
                 title: String(localized: "Steadier key haptics"),
                 detail: String(localized: "A different way to play key taps. Try it if taps drop while you type fast."),
                 isOn: keyboardBinding(\.coreHapticsKeyTicks)
-            )
-
-            SettingsDivider()
-
-            SettingsToggleRow(
-                title: String(localized: "Haptic feel pad"),
-                detail: String(localized: "Set key taps' strength and sharpness on a pad in Settings › Keyboard"),
-                isOn: keyboardBinding(\.hapticFeelPad)
             )
 
             SettingsDivider()

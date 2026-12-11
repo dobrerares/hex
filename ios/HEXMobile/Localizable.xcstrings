@@ -8047,16 +8047,6 @@
         }
       }
     },
-    "Taller keys with wider shift, delete and return" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更高的按键，更宽的 Shift、删除和换行键"
-          }
-        }
-      }
-    },
     "Compact keyboard" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8187,16 +8177,6 @@
         }
       }
     },
-    "Off: hold the space bar to move the cursor, as on Apple's keyboard" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭时：按住空格键移动光标，与苹果键盘相同"
-          }
-        }
-      }
-    },
     "Romanian typing model" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8293,6 +8273,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "相对于字母行的高度"
+          }
+        }
+      }
+    },
+    "Your tweaks" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的调整"
+          }
+        }
+      }
+    },
+    "iOS's keys with Gboard's rows: wider shift, delete, 123 and return" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 的按键配 Gboard 的排布：更宽的 Shift、删除、123 和换行键"
+          }
+        }
+      }
+    },
+    "Off: hold the space bar to move the cursor, as on Apple's keyboard. Switch from the Hex key's menu." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时：与苹果键盘相同，按住空格键移动光标；在 Hex 键菜单中切换语言。"
+          }
+        }
+      }
+    },
+    "Also yours, in Settings › Keyboard: Number row height, and the number row and Labs' comma and period keys on by default." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同样属于你的调整（在“设置 › 键盘”中）：数字行高度，以及默认开启的数字行和实验室中的逗号与句号键。"
           }
         }
       }

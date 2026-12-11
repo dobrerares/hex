@@ -1195,8 +1195,8 @@ they show, at the compact keyboard's height: the keys shrink to make room
 
 ## This fork's Labs switches
 
-Each of the fork's tweaks has a switch in Settings › Labs, on by default unless noted:
-**Gboard layout** (`settings.keyboardGboardLayout`, under Keyboard layout), **Compact
+Each of the fork's tweaks has a switch in Settings › Labs › Your tweaks, the page's first section, on by default unless noted:
+**Gboard layout** (`settings.keyboardGboardLayout`), **Compact
 keyboard** (`experiments.compactKeyboard`: off, the Hex menu has no Compact keyboard row and
 the keyboard keeps its strip and number row), **Swipe space bar to switch language**
 (`settings.keyboardSpaceSwipeSwitchesLanguage`, off by default: only a hold moves the cursor,
