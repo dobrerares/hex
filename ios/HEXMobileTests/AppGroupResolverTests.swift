@@ -24,15 +24,19 @@ final class AppGroupResolverTests: XCTestCase {
         XCTAssertEqual(AppGroupResolver.groups(inProfile: Data()), [])
     }
 
-    /// Only Hex's own group, renamed with a suffix, is a candidate: not another app's group, nor
-    /// one that merely starts with the same letters.
-    func testCandidatesAreTheBaseGroupRenamed() {
+    /// Hex's own group renamed SideStore's way comes first; any other group the profile grants
+    /// (a signer naming it its own way) follows, in the profile's order.
+    func testCandidatesPreferTheBaseGroupRenamed() {
         let granted = [
-            "group.com.SideStore.SideStore.ABCDE12345",
+            "group.ABCDE12345.hex",
             base + "extra.ABCDE12345",
             base + ".ABCDE12345",
+            base,
         ]
-        XCTAssertEqual(AppGroupResolver.candidates(base: base, granted: granted), [base + ".ABCDE12345"])
+        XCTAssertEqual(
+            AppGroupResolver.candidates(base: base, granted: granted),
+            [base + ".ABCDE12345", "group.ABCDE12345.hex", base + "extra.ABCDE12345"]
+        )
         XCTAssertEqual(AppGroupResolver.candidates(base: base, granted: []), [])
     }
 

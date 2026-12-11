@@ -4,8 +4,9 @@ import Foundation
 /// (`KeyboardBridge.appGroup`). The App Store and TestFlight sign Hex with `base`
 /// (`group.anomaly.hex.mobile`). A sideloading signer can't register that group under your own
 /// team, so it registers its own: SideStore and AltStore name it `base` plus `.` and your team
-/// ID, and grant that in the provisioning profile they embed in each bundle, without telling the
-/// app. Without this, the app and the keyboard each read their own settings instead of shared ones.
+/// ID (other signers, such as Zeus, may name it otherwise), and grant that in the provisioning
+/// profile they embed in each bundle, without telling the app. Without this, the app and the
+/// keyboard each read their own settings instead of shared ones.
 nonisolated enum AppGroupResolver {
     /// `base` where this build may use it, else the group of that name the bundle's provisioning
     /// profile grants and the system lets it open, else `base`.
@@ -17,9 +18,12 @@ nonisolated enum AppGroupResolver {
         return candidates(base: base, granted: provisionedGroups(in: bundle)).first { usable($0) } ?? base
     }
 
-    /// The granted groups that are `base` renamed by a signer (`base` followed by a dot), in order.
+    /// The granted groups to try: first `base` renamed SideStore's way (`base` followed by a
+    /// dot), then any other the profile grants. A profile only grants the groups the signer
+    /// registered for Hex's own entitlement, so whatever it named that group is Hex's.
     static func candidates(base: String, granted: [String]) -> [String] {
-        granted.filter { $0.hasPrefix(base + ".") }
+        let renamed = granted.filter { $0.hasPrefix(base + ".") }
+        return renamed + granted.filter { !renamed.contains($0) && $0 != base }
     }
 
     /// The App Groups the bundle's embedded provisioning profile grants; none in an App Store build,
