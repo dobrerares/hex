@@ -1944,6 +1944,34 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix("das haua", taps: "haua"), "haus")
     }
 
+    /// Romanian's model is lowercase throughout too, and `ro.spellings` holds the capitals of
+    /// its names: a name the decoder restores a mark to takes its capital ("la bucuresti" ->
+    /// "la București"). A word that is also an ordinary lowercase word has no spelling there,
+    /// so it never gains a capital mid-sentence ("marea mediterană", "nr").
+    func testRomanianSpatialAutocorrectCapitalisesTheNameItCorrects() throws {
+        let layout = KeyboardLayout(width: 393, language: .romanian)
+        let keys = try XCTUnwrap(TypingDecoder.Keys(layout: layout))
+        let checker = StubChecker()
+        checker.valid = ["la", "din", "marea"]
+        let autocorrect = AutocorrectEngine(checker: checker, learnedWords: LearnedWordsStore(defaults: defaults))
+        autocorrect.setLanguage(.romanian, available: ["ro"])
+        autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("ro")))
+        autocorrect.decoderKeys = keys
+        func fix(_ before: String, taps: String) -> String? {
+            autocorrect.decoderTaps = taps.map { keys.centres[$0]! }
+            return autocorrect.replacementOnSpace(beforeInput: before, field: .text, autocorrectionType: .default)?.replacement
+        }
+        XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "București")
+        XCTAssertEqual(fix("din brasov", taps: "brasov"), "Brașov")
+        XCTAssertEqual(autocorrect.modelSpelling(of: "bucurești"), "București")
+        for word in ["mediterană", "nr"] {
+            XCTAssertNil(autocorrect.modelSpelling(of: word), word)
+        }
+        // Auto-capitalization off adds no capital you did not type.
+        autocorrect.addsCapitals = false
+        XCTAssertEqual(fix("la bucuresti", taps: "bucuresti"), "bucurești")
+    }
+
     func testSpatialAutocorrectKnowsYourOwnWords() throws {
         try useDecoder()
         engine.autocorrect.loadLexiconEntries([("Zorbix", "Zorbix")])
