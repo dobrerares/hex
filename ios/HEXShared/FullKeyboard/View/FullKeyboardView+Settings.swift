@@ -172,7 +172,15 @@ extension FullKeyboardView {
             engine.autoCapitalizes = kbSettings.autoCapitalization
             engine.deletesSwipedWordsLetterByLetter = kbSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = kbSettings.quickAccents
-            engine.periodPunctuation = kbSettings.periodPunctuation
+            engine.periodPunctuation = kbSettings.periodPunctuation || kbSettings.periodComma
+            engine.periodComma = kbSettings.periodComma
+            engine.gboardDelete = kbSettings.gboardDelete
+            let steadyBar = kbSettings.steadySuggestionBar
+            if engine.steadyBar != steadyBar {
+                engine.steadyBar = steadyBar
+                setNeedsLayout()
+            }
+            stripView.steadyBar = steadyBar
             engine.holdSpaceDictates = kbSettings.holdSpaceDictates
             syncEmojiShortcodes()
             let selectionEnabled = kbSettings.twoThumbSelection
@@ -271,6 +279,16 @@ extension FullKeyboardView {
             let theirs = settings.spatialAutocorrect ? settings.typingModel(for: partner.language) : nil
             if partner.decoder?.model !== theirs {
                 partner.decoder = theirs.map { TypingDecoder(model: $0) }
+                engine.refreshSuggestions()
+            }
+        }
+        // Settings › Labs › Your tweaks › Autocorrect strength: both languages' margins.
+        let strength = settings.autocorrectStrength
+        for autocorrect in [engine.autocorrect, engine.autocorrect.partner].compactMap({ $0 }) {
+            guard let decoder = autocorrect.decoder else { continue }
+            let tuned = TypingDecoder.Parameters.tuned(for: decoder.model.language).withStrength(strength)
+            if decoder.parameters != tuned {
+                autocorrect.decoder?.parameters = tuned
                 engine.refreshSuggestions()
             }
         }

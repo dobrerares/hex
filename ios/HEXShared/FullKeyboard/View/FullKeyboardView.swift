@@ -340,7 +340,8 @@ final class FullKeyboardView: UIView {
             usesCoreHapticsKeyTicks = initialSettings.coreHapticsKeyTicks
             engine.deletesSwipedWordsLetterByLetter = initialSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = initialSettings.quickAccents
-            engine.periodPunctuation = initialSettings.periodPunctuation
+            engine.periodPunctuation = initialSettings.periodPunctuation || initialSettings.periodComma
+            engine.periodComma = initialSettings.periodComma
             engine.holdSpaceDictates = initialSettings.holdSpaceDictates
             syncEmojiShortcodes()
             hidesWordSuggestions = initialSettings.hideWordSuggestions

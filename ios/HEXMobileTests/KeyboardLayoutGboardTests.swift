@@ -289,3 +289,60 @@ final class KeyboardFeelSettingsTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "settings.keyboardSpaceSwipeSwitchesLanguage") as? Bool, true)
     }
 }
+
+/// Settings › Labs › Your tweaks: the held period, Autocorrect strength and Steady suggestion bar.
+@MainActor
+final class YourTweaksTests: XCTestCase {
+    /// Comma, ! and ? on a held period: the comma right after the period, then upstream's list.
+    func testAHeldPeriodOffersCommaExclamationAndQuestion() {
+        XCTAssertEqual(
+            AccentCatalog.options(for: ".", uppercase: false, periodPunctuation: true, periodComma: true), [".", ",", "…", "!", "?"]
+        )
+        XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false, periodComma: true), [".", "…"], "the 123 page's period keeps Apple's list")
+        XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false, periodPunctuation: true), [".", "…", "!", "?"], "upstream's lab alone")
+    }
+
+    /// Autocorrect strength scales the replacement margins: the middle keeps the tuned ones,
+    /// Careful asks half again as much, Bold 60% as much; accent fixes keep theirs.
+    func testAutocorrectStrengthScalesTheMargins() {
+        let tuned = TypingDecoder.Parameters.tuned(for: "en")
+        XCTAssertEqual(tuned.withStrength(0.5), tuned)
+        let bold = tuned.withStrength(1), careful = tuned.withStrength(0)
+        XCTAssertEqual(bold.autoMargin, tuned.autoMargin * 0.6, accuracy: 1e-9)
+        XCTAssertEqual(bold.validMargin, tuned.validMargin * 0.6, accuracy: 1e-9)
+        XCTAssertEqual(careful.validMargin, tuned.validMargin * 1.5, accuracy: 1e-9)
+        XCTAssertEqual(bold.accentMargin, tuned.accentMargin)
+        XCTAssertEqual(TypingDecoder.Parameters.marginFactor(strength: 9), 0.6, accuracy: 1e-9)
+    }
+
+    /// Steady suggestion bar: where iOS gives less height, the keys give way and Apple's bar
+    /// keeps its height; off, the bar gives up its room first, as upstream's does.
+    func testTheSteadyBarKeepsItsHeightWhenRoomIsShort() {
+        var full = KeyboardMetrics.portrait.withAppleBar(turned: false)
+        let short = full.totalHeight - 6
+        XCTAssertLessThan(full.fitted(toHeight: short).stripHeight, full.stripHeight)
+        full.keepsStripHeight = true
+        let steady = full.fitted(toHeight: short)
+        XCTAssertEqual(steady.stripHeight, full.stripHeight)
+        XCTAssertLessThan(steady.keyHeight, full.keyHeight)
+        XCTAssertEqual(steady.totalHeight, short, accuracy: 0.5)
+        let base = KeyboardLayout(width: 402)
+        let layout = KeyboardLayout(width: 402, steadyBar: true, availableHeight: base.totalHeight - 6)
+        XCTAssertEqual(layout.metrics.stripHeight, base.metrics.stripHeight, "through the layout too")
+        XCTAssertEqual(layout.totalHeight, base.totalHeight - 6, accuracy: 0.5)
+    }
+
+    func testTheNewTweaksDefaults() throws {
+        let suite = "YourTweaksTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = FullKeyboardSettings(defaults: defaults)
+        XCTAssertTrue(settings.gboardDelete)
+        XCTAssertTrue(settings.periodComma)
+        XCTAssertTrue(settings.steadySuggestionBar)
+        XCTAssertEqual(settings.autocorrectStrength, 0.5, accuracy: 1e-9)
+        settings.autocorrectStrength = 4
+        XCTAssertEqual(settings.autocorrectStrength, 1, accuracy: 1e-9)
+    }
+}
+

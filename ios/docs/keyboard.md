@@ -1205,7 +1205,16 @@ and the Hex menu's Keyboard language row switches), **Romanian typing model**
 autocorrect, diacritics restoration, model capitals or swipe), **Bilingual swipe**
 (`experiments.bilingualSwipe`) and **Haptic feel pad** (`experiments.hapticFeelPad`: off,
 Settings › Keyboard shows Light, Medium and Strong again and keys feel as those do; the pad's
-feel is kept for when it's back). Below the switches, a second card lists the fork's changes
+feel is kept for when it's back). Also there: **Gboard delete** (`experiments.gboardDelete`: a held delete takes whole words
+from 0.85 s, after about seven letters, rather than 1.4 s), **Comma, ! and ? on a held period**
+(`experiments.periodComma`: the period beside the space bar holds `. , … ! ?`, riding on
+upstream's Punctuation on the period key), **Steady suggestion bar**
+(`experiments.steadySuggestionBar`: where iOS gives less height the keys give way and Apple's bar
+keeps its 44 pt, `KeyboardMetrics.keepsStripHeight`, and where one suggestion needs the 15 pt size
+to fit all three take it, `KeyboardStripView.steadyBar`) and **Autocorrect strength**
+(`experiments.autocorrectStrength`, 0 to 1, 0.5 until changed: Spatial autocorrect's replacement
+margins, `autoMargin` 2 and `validMargin` 7 nats, times 1.5 at Careful through 0.6 at Bold,
+`TypingDecoder+Strength.swift`). Below the switches, a second card lists the fork's changes
 that have no switch, each with where it's set or that it's always on: the Gboard word models
 (English and Romanian), the number row on by default with its height in Settings › Keyboard,
 Comma and period keys on by default, the Hex menu's Keyboard language row, and shared settings

@@ -693,7 +693,7 @@ final class FullKeyboardEngine {
         let punctuationOnPeriod = periodPunctuation && layerState.layer == .letters
         guard let options = AccentCatalog.options(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
-            periodPunctuation: punctuationOnPeriod
+            periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
         ), options.count > 1 else { return false }
         if let cell = layout.metrics.accentCellWidth {
             // Docked on an iPad: Apple's iPad menu, two rows, in place of the iPhone's arrangement.
@@ -704,7 +704,7 @@ final class FullKeyboardEngine {
             )
         } else if let arrangement = AccentCatalog.arrangement(
             for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters,
-            periodPunctuation: punctuationOnPeriod
+            periodPunctuation: punctuationOnPeriod, periodComma: shape.periodComma
         ) {
             activeAccentMenu = AccentMenu.build(
                 for: touch.key.frame,
@@ -1490,7 +1490,7 @@ final class FullKeyboardEngine {
             joinsUnfoldedKeyboard: joinsUnfoldedKeyboard,
             dvorakPunctuation: dvorakPunctuation,
             commaPeriodKeys: commaPeriodKeys,
-            noCommaKey: noCommaKey, gboard: shape.gboard, compact: shape.compactNow, numberRowRatio: shape.numberRowRatio,
+            noCommaKey: noCommaKey, gboard: shape.gboard, compact: shape.compactNow, numberRowRatio: shape.numberRowRatio, steadyBar: shape.steadyBar,
             availableHeight: availableHeight
         )
         autocorrect.setKeys(layout.language, letters: layout.letters)

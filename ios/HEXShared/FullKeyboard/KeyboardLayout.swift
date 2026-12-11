@@ -232,6 +232,10 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// Settings › Keyboard › Gboard layout: Gboard's proportions on an iPhone
     /// (`KeyboardMetrics.gboard`); false everywhere else.
     var gboard = false
+    /// Settings › Labs › Your tweaks › Steady suggestion bar: where iOS gives the keyboard less
+    /// height than it asked for, the keys shrink and Apple's bar keeps its height
+    /// (`fitted(toHeight:)`), so the bar is the same in every app.
+    var keepsStripHeight = false
 
     /// Apple's keycap corners (iOS 27.2: the same on every iPhone, measured from screenshots
     /// against keys Hex drew at known radii).
@@ -561,6 +565,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         )
         m.appleBar = appleBar
         m.gboard = gboard
+        m.keepsStripHeight = keepsStripHeight
         return m
     }
 
@@ -571,8 +576,9 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// Unchanged at full height, and while the room for the keys is under half theirs (no
     /// height yet, or a passing one).
     func fitted(toHeight height: CGFloat) -> KeyboardMetrics {
-        // Apple's bar gives up its room over the 38 pt strip first, so the keys stay whole.
-        if appleBar, height < totalHeight - 0.5, stripHeight > Self.stripBarHeight,
+        // Apple's bar gives up its room over the 38 pt strip first, so the keys stay whole;
+        // with Steady suggestion bar (`keepsStripHeight`) the keys give way instead.
+        if appleBar, !keepsStripHeight, height < totalHeight - 0.5, stripHeight > Self.stripBarHeight,
            height - stripArea + stripHeight - Self.stripBarHeight >= keysArea / 2 {
             let give = min(stripHeight - Self.stripBarHeight, totalHeight - height)
             return rebuilt(stripHeight: stripHeight - give).fitted(toHeight: height)
@@ -591,6 +597,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         )
         fitted.appleBar = appleBar
         fitted.gboard = gboard
+        fitted.keepsStripHeight = keepsStripHeight
         return fitted
     }
 
@@ -703,6 +710,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         gboard: Bool = false,
         compact: Bool = false,
         numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio,
+        steadyBar: Bool = false,
         availableHeight: CGFloat? = nil
     ) {
         self.width = width
@@ -739,6 +747,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             compact: compact && !field.isNumberPad,
             numberRowRatio: numberRowRatio
         )
+        metrics.keepsStripHeight = steadyBar
         if let availableHeight { metrics = metrics.fitted(toHeight: availableHeight) }
         self.metrics = metrics
         if field.isNumberPad, metrics.pad == nil {

@@ -121,7 +121,8 @@ extension FullKeyboardEngine {
     /// The delete key held down, per `repeatDelay`: one character a tick, two once it
     /// accelerates, whole words after `wordDeleteAfter`.
     func repeatDelete(heldFor: TimeInterval) {
-        if heldFor >= Self.wordDeleteAfter {
+        // Settings › Labs › Your tweaks › Gboard delete: whole words once the repeat speeds up.
+        if heldFor >= (gboardDelete ? Self.gboardWordDeleteAfter : Self.wordDeleteAfter) {
             deleteWordBackward()
         } else if heldFor >= Self.fastRepeatAfter {
             deleteBackward(takesSwipeBack: false, source: "repeat_fast")
