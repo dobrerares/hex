@@ -50,14 +50,25 @@ jobs:
           ls "$app/PlugIns"
           test -d "$app/PlugIns/HEXKeyboard.appex"
           test -d "$app/PlugIns/HEXWidgets.appex"
+          # Signed ad hoc with Hex's entitlements: SideStore reads the App Group from the
+          # signature (an unsigned binary has none, so it would grant no group at all), then
+          # registers it under your team and re-signs everything.
+          find "$app" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 \
+            | xargs -0 -I{} codesign --force --sign - {}
+          codesign --force --sign - --entitlements HEXKeyboard/HEXKeyboard.entitlements "$app/PlugIns/HEXKeyboard.appex"
+          codesign --force --sign - "$app/PlugIns/HEXWidgets.appex"
+          codesign --force --sign - --entitlements HEXMobile/HEXMobile.entitlements "$app"
+          for bundle in "$app" "$app/PlugIns/HEXKeyboard.appex"; do
+            codesign -d --entitlements - --xml "$bundle" | grep -q group.anomaly.hex.mobile
+          done
           mkdir -p ipa/Payload
           ditto "$app" ipa/Payload/HEX.app
-          (cd ipa && zip -qry "../Hex-${GITHUB_SHA::12}-unsigned.ipa" Payload)
+          (cd ipa && zip -qry "../Hex-${GITHUB_SHA::12}-sideload.ipa" Payload)
           ls -lh Hex-*.ipa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Hex-sideload-ipa
-          path: ios/Hex-*-unsigned.ipa
+          path: ios/Hex-*-sideload.ipa
           if-no-files-found: error
           retention-days: 14
 
