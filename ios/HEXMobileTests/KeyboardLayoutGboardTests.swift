@@ -204,6 +204,40 @@ final class KeyboardFeelSettingsTests: XCTestCase {
         XCTAssertEqual(FullKeyboardView.keyTickIntensity(KeyHapticFeel(intensity: 0.6, sharpness: 0.5)), 0.6, accuracy: 1e-9)
     }
 
+    /// Each of the fork's Labs switches: on by default except the space-bar swipe, and each
+    /// turns its tweak off. Off, the feel pad's keys feel as the chosen strength did, Compact
+    /// keyboard stays off whatever the menu chose, and Română has no typing model.
+    func testTheForksLabsSwitches() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(settings.gboardLayout)
+        XCTAssertTrue(settings.compactKeyboardMenu)
+        XCTAssertTrue(settings.hapticFeelPad)
+        XCTAssertTrue(settings.bilingualSwipe)
+        XCTAssertTrue(settings.romanianSpatialAutocorrect)
+        XCTAssertNotNil(settings.typingModel(for: .romanian))
+
+        settings.compactKeyboard = true
+        XCTAssertTrue(settings.compactKeyboardActive)
+        settings.compactKeyboardMenu = false
+        XCTAssertFalse(settings.compactKeyboardActive)
+
+        settings.hapticFeel = KeyHapticFeel(intensity: 0.3, sharpness: 0.2)
+        settings.hapticStrength = .strong
+        settings.hapticFeelPad = false
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(.strong))
+        settings.hapticFeelPad = true
+        XCTAssertEqual(settings.hapticFeel, KeyHapticFeel(intensity: 0.3, sharpness: 0.2), "the pad's feel is kept")
+
+        settings.romanianSpatialAutocorrect = false
+        XCTAssertNil(settings.typingModel(for: .romanian))
+        XCTAssertFalse(settings.swipesIn(.romanian))
+        XCTAssertNotNil(settings.typingModel(for: .english))
+        for key in ["experiments.compactKeyboard", "experiments.hapticFeelPad", "experiments.romanianSpatialAutocorrect"] {
+            XCTAssertEqual(defaults.object(forKey: key) as? Bool, key == "experiments.hapticFeelPad", key)
+        }
+    }
+
     func testTheSpaceBarSwipeIsOffByDefault() throws {
         let (settings, defaults, suite) = try settings()
         defer { defaults.removePersistentDomain(forName: suite) }

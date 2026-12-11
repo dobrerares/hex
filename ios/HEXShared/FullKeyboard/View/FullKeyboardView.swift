@@ -1314,7 +1314,7 @@ final class FullKeyboardView: UIView {
                 self?.dismissStyleMenu()
             }
         }
-        if engine.pad == nil, engine.posture == .phone {
+        if engine.pad == nil, engine.posture == .phone, FullKeyboardSettings().compactKeyboardMenu {
             menu.compactKeyboard = engine.compact
             menu.onCompactToggle = { [weak self] on in self?.setCompactKeyboard(on) }
         }

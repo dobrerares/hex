@@ -150,6 +150,10 @@ struct FullKeyboardSettings {
         static let gboardLayout = "settings.keyboardGboardLayout"
         static let compactKeyboard = "settings.keyboardCompact"
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
+        static let compactKeyboardMenu = "experiments.compactKeyboard"
+        static let hapticFeelPad = "experiments.hapticFeelPad"
+        static let bilingualSwipe = "experiments.bilingualSwipe"
+        static let romanianSpatialAutocorrect = "experiments.romanianSpatialAutocorrect"
         static let keyFlicks = "settings.keyboardKeyFlicks"
         static let dictationBarAutoStart = "settings.dictationBarAutoStart"
         static let joinKeyboardWhenUnfolded = "experiments.joinKeyboardWhenUnfolded"
@@ -236,6 +240,7 @@ struct FullKeyboardSettings {
     /// until it is chosen; `TypingDecoderModel.bundled` still loads any bundled file for tests.
     func typingModel(for language: KeyboardLanguage) -> TypingDecoderModel? {
         if language == .german, !(spatialAutocorrect && germanSpatialAutocorrect) { return nil }
+        if language == .romanian, !romanianSpatialAutocorrect { return nil }
         return TypingDecoderModel.bundled(language.rawValue)
     }
 
@@ -285,7 +290,7 @@ struct FullKeyboardSettings {
     /// pad is touched, the feel of `hapticStrength` (Light by default).
     var hapticFeel: KeyHapticFeel {
         get {
-            guard let intensity = defaults?.object(forKey: Key.hapticIntensity) as? Double,
+            guard hapticFeelPad, let intensity = defaults?.object(forKey: Key.hapticIntensity) as? Double,
                   let sharpness = defaults?.object(forKey: Key.hapticSharpness) as? Double
             else { return KeyHapticFeel(hapticStrength) }
             return KeyHapticFeel(intensity: intensity, sharpness: sharpness)
@@ -471,6 +476,38 @@ struct FullKeyboardSettings {
     var spaceSwipeSwitchesLanguage: Bool {
         get { defaults?.bool(forKey: Key.spaceSwipeSwitchesLanguage) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.spaceSwipeSwitchesLanguage) }
+    }
+
+    /// Settings › Labs › Compact keyboard (on by default): the Hex menu offers Compact keyboard.
+    /// Off, the row is gone and the keyboard keeps its strip and number row.
+    var compactKeyboardMenu: Bool {
+        get { defaults?.object(forKey: Key.compactKeyboardMenu) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboardMenu) }
+    }
+
+    /// Compact keyboard as the keyboard draws it: chosen in the Hex menu, and offered by Labs.
+    var compactKeyboardActive: Bool { compactKeyboardMenu && compactKeyboard }
+
+    /// Settings › Labs › Haptic feel pad (on by default): Settings › Keyboard › Haptics shows the
+    /// feel pad (`hapticFeel`). Off, it shows Light, Medium and Strong, and keys feel as those do.
+    var hapticFeelPad: Bool {
+        get { defaults?.object(forKey: Key.hapticFeelPad) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.hapticFeelPad) }
+    }
+
+    /// Settings › Labs › Bilingual swipe (on by default): a swipe reads bilingual autocorrect's
+    /// second language too (`SwipeTyping+Bilingual`). Off, it reads the keys' language alone.
+    var bilingualSwipe: Bool {
+        get { defaults?.object(forKey: Key.bilingualSwipe) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.bilingualSwipe) }
+    }
+
+    /// Settings › Labs › Romanian typing model (on by default): Română reads taps and swipes with
+    /// `ro.hextm` (Spatial autocorrect, diacritics, names' capitals, swipe). Off, it keeps the
+    /// dictionary engine alone, as before the model.
+    var romanianSpatialAutocorrect: Bool {
+        get { defaults?.object(forKey: Key.romanianSpatialAutocorrect) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.romanianSpatialAutocorrect) }
     }
 
     /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,

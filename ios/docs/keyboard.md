@@ -1191,6 +1191,20 @@ key. Dictation, the emoji panel and the clipboard live in the strip, so it comes
 they show, at the compact keyboard's height: the keys shrink to make room
 (`KeyboardMetrics.fitted`). A number pad keeps its strip and Hex key the same way.
 
+## This fork's Labs switches
+
+Each of the fork's tweaks has a switch in Settings › Labs, on by default unless noted:
+**Gboard layout** (`settings.keyboardGboardLayout`, under Keyboard layout), **Compact
+keyboard** (`experiments.compactKeyboard`: off, the Hex menu has no Compact keyboard row and
+the keyboard keeps its strip and number row), **Swipe space bar to switch language**
+(`settings.keyboardSpaceSwipeSwitchesLanguage`, off by default: only a hold moves the cursor,
+and the Hex menu's Keyboard language row switches), **Romanian typing model**
+(`experiments.romanianSpatialAutocorrect`: off, Română has no `ro.hextm`, so no Spatial
+autocorrect, diacritics restoration, model capitals or swipe), **Bilingual swipe**
+(`experiments.bilingualSwipe`) and **Haptic feel pad** (`experiments.hapticFeelPad`: off,
+Settings › Keyboard shows Light, Medium and Strong again and keys feel as those do; the pad's
+feel is kept for when it's back).
+
 ## Web search fields (full keyboard)
 
 A `.webSearch` field (Safari's address bar, and any search field that asks for it) has

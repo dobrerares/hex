@@ -8196,6 +8196,76 @@
           }
         }
       }
+    },
+    "Romanian typing model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "罗马尼亚语输入模型"
+          }
+        }
+      }
+    },
+    "Spatial autocorrect, diacritics, names' capitals and swipe in Română" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "罗马尼亚语的空间自动更正、变音符号、专名大写和滑动输入"
+          }
+        }
+      }
+    },
+    "Bilingual swipe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语滑动输入"
+          }
+        }
+      }
+    },
+    "A swipe reads your second keyboard language too, as Gboard mixes its languages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动输入也识别你的第二种键盘语言，与 Gboard 混合语言的方式相同"
+          }
+        }
+      }
+    },
+    "The Hex key's menu can hide the suggestions and number row" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 键菜单可隐藏建议栏和数字行"
+          }
+        }
+      }
+    },
+    "Haptic feel pad" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触感调节板"
+          }
+        }
+      }
+    },
+    "Set key taps' strength and sharpness on a pad in Settings › Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“设置 › 键盘”中用调节板设置按键振动的强度和锐度"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

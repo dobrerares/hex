@@ -11,7 +11,7 @@ extension FullKeyboardView {
     func syncHexPlacement() {
         let settings = FullKeyboardSettings()
         // Compact keyboard has no strip: the Hex key goes into the space bar.
-        let placement: HexKeyPlacement = settings.compactKeyboard ? .inSpace : hexPlacementOverride ?? settings.hexKeyPlacement
+        let placement: HexKeyPlacement = settings.compactKeyboardActive ? .inSpace : hexPlacementOverride ?? settings.hexKeyPlacement
         HexKeyPlacement.current = placement
         guard engine.hexPlacement != placement else { return }
         plane.cancelAllTouches()
@@ -30,7 +30,7 @@ extension FullKeyboardView {
             KeyboardFlicks.isEnabled = flicks
             plane.setNeedsDisplay()
         }
-        let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboard
+        let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboardActive
         guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
@@ -242,7 +242,9 @@ extension FullKeyboardView {
             plane.swipe?.syncWords()
         }
         // Bilingual swipe: the second language's words too, where it swipes on its own.
-        let partner = engine.partnerLanguage.flatMap { settings.swipesIn($0) ? settings.typingModel(for: $0) : nil }
+        let partner = settings.bilingualSwipe
+            ? engine.partnerLanguage.flatMap { settings.swipesIn($0) ? settings.typingModel(for: $0) : nil }
+            : nil
         plane.swipe?.setPartnerModel(partner)
     }
 

@@ -334,6 +334,22 @@ struct ExperimentsSettingsPage: View {
                 isOn: keyboardBinding(\.germanSpatialAutocorrect)
             )
             .disabled(!spatialAutocorrectOn)
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Romanian typing model"),
+                detail: String(localized: "Spatial autocorrect, diacritics, names' capitals and swipe in Română"),
+                isOn: keyboardBinding(\.romanianSpatialAutocorrect)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Bilingual swipe"),
+                detail: String(localized: "A swipe reads your second keyboard language too, as Gboard mixes its languages"),
+                isOn: keyboardBinding(\.bilingualSwipe)
+            )
         }
     }
 
@@ -342,6 +358,30 @@ struct ExperimentsSettingsPage: View {
         SettingsSectionHeader(title: "Keyboard layout")
 
         SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Gboard layout"),
+                detail: String(localized: "Taller keys with wider shift, delete and return"),
+                isOn: keyboardBinding(\.gboardLayout)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Compact keyboard"),
+                detail: String(localized: "The Hex key's menu can hide the suggestions and number row"),
+                isOn: keyboardBinding(\.compactKeyboardMenu)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Swipe space bar to switch language"),
+                detail: String(localized: "Off: hold the space bar to move the cursor, as on Apple's keyboard"),
+                isOn: keyboardBinding(\.spaceSwipeSwitchesLanguage)
+            )
+
+            SettingsDivider()
+
             SettingsToggleRow(
                 title: String(localized: "Comma and period keys"),
                 detail: String(localized: "Comma and period beside the space bar"),
@@ -550,6 +590,14 @@ struct ExperimentsSettingsPage: View {
                 title: String(localized: "Steadier key haptics"),
                 detail: String(localized: "A different way to play key taps. Try it if taps drop while you type fast."),
                 isOn: keyboardBinding(\.coreHapticsKeyTicks)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Haptic feel pad"),
+                detail: String(localized: "Set key taps' strength and sharpness on a pad in Settings › Keyboard"),
+                isOn: keyboardBinding(\.hapticFeelPad)
             )
 
             SettingsDivider()
