@@ -4,13 +4,6 @@ import AVFAudio
 import Darwin
 import Foundation
 
-/// One input buffer handed to `AVAudioConverter` once per `convert` call.
-private nonisolated final class ConverterInputOnce: @unchecked Sendable {
-    let buffer: AVAudioPCMBuffer
-    var consumed = false
-    init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
-}
-
 nonisolated enum StreamingAudioResamplerError: Error, LocalizedError, Equatable {
     case invalidFormat
     case converterUnavailable
@@ -317,14 +310,12 @@ nonisolated final class StreamingAudioResampler {
         }
         inputBuffer.frameLength = AVAudioFrameCount(frames)
         hasFedFrames = true
-        // The iOS 26 SDK's input block is `@Sendable`: the buffer and the once-flag ride in a box
-        // (the converter calls the block synchronously, inside `convert`).
-        let input = ConverterInputOnce(inputBuffer)
+        var consumedInput = false
         try runConverter(stopOnInputRanDry: true, emitFloats: emitFloats) { _, outStatus in
-            if !input.consumed {
-                input.consumed = true
+            if !consumedInput {
+                consumedInput = true
                 outStatus.pointee = .haveData
-                return input.buffer
+                return inputBuffer
             }
             outStatus.pointee = .noDataNow
             return nil
@@ -334,7 +325,7 @@ nonisolated final class StreamingAudioResampler {
     private func runConverter(
         stopOnInputRanDry: Bool,
         emitFloats: (UnsafeBufferPointer<Float>) throws -> Void,
-        inputBlock: @escaping AVAudioConverterInputBlock
+        inputBlock: AVAudioConverterInputBlock
     ) throws {
         guard let converter, let outputBuffer else {
             throw StreamingAudioResamplerError.invalidFormat
