@@ -83,7 +83,7 @@ final class KeyboardStripView: UIView {
     private let slotButtons: [SlotButton] = [SlotButton(), SlotButton(), SlotButton()]
     /// Settings › Labs › Your tweaks › Steady suggestion bar: where one suggestion needs the
     /// smaller size to fit, all three take it, so the words never change size beside each other.
-    static var steadyBar = false
+    var steadyBar = false { didSet { if steadyBar != oldValue { setNeedsLayout() } } }
     private var currentSuggestions: [KeyboardSuggestion] = []
     private var showsUndo = false
     private var statusText: String?
@@ -544,7 +544,7 @@ final class KeyboardStripView: UIView {
             button.frame = slots[idx]
         }
         // Settings › Labs › Your tweaks › Steady suggestion bar: one word size across the bar.
-        let small = Self.steadyBar && slotButtons.contains(where: \.needsSmallFont)
+        let small = steadyBar && slotButtons.contains(where: \.needsSmallFont)
         slotButtons.forEach { $0.sharesSmallFont = small }
         updateDividers(animated: false)
     }

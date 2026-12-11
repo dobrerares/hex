@@ -22,11 +22,6 @@ nonisolated enum AccentCatalog {
         "=": ["=", "≠", "≈"],
     ]
 
-    /// Settings › Labs › Your tweaks › Comma, ! and ? on a held period: with the period's
-    /// punctuation on, a comma comes right after the period, as Gboard's period holds one
-    /// (`FullKeyboardView.syncSettings` sets it beside the engine's `periodPunctuation`).
-    nonisolated(unsafe) static var periodComma = false
-
     /// The options for a held key, base first; nil when it holds nothing. `periodPunctuation`
     /// adds the lab's `?` and `!` after the period's own options, where the key doesn't
     /// already hold them (Spanish's `!` and `?` keys hold ¡ and ¿).
@@ -35,13 +30,16 @@ nonisolated enum AccentCatalog {
         uppercase: Bool,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
-        periodPunctuation: Bool = false
+        periodPunctuation: Bool = false,
+        periodComma: Bool = false
     ) -> [String]? {
         let key = base.lowercased()
         guard var list = language.letterHolds(on: language.offered(letters))[key] ?? language.symbolHolds[key] ?? symbols[key] else {
             return nil
         }
         if periodPunctuation, key == ".", !list.contains("?") {
+            // Settings › Labs › Your tweaks › Comma, ! and ? on a held period: the comma right
+            // after the period, as Gboard's period holds one.
             if periodComma, !list.contains(",") { list.insert(",", at: 1) }
             list.append(contentsOf: ["!", "?"])
         }
@@ -181,13 +179,14 @@ nonisolated enum AccentCatalog {
         uppercase: Bool,
         language: KeyboardLanguage = .english,
         letters: KeyboardLetterLayout? = nil,
-        periodPunctuation: Bool = false
+        periodPunctuation: Bool = false,
+        periodComma: Bool = false
     ) -> AccentArrangement? {
         let key = base.lowercased()
         guard let order = displayOrder(for: language)[key],
               let options = options(
                   for: key, uppercase: false, language: language, letters: letters,
-                  periodPunctuation: periodPunctuation
+                  periodPunctuation: periodPunctuation, periodComma: periodComma
               ) else { return nil }
         var rows = order.split(separator: "|").map { $0.split(separator: " ").map(String.init) }
         let all = rows.flatMap { $0 }

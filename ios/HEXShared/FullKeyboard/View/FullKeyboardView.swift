@@ -341,7 +341,7 @@ final class FullKeyboardView: UIView {
             engine.deletesSwipedWordsLetterByLetter = initialSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = initialSettings.quickAccents
             engine.periodPunctuation = initialSettings.periodPunctuation || initialSettings.periodComma
-            AccentCatalog.periodComma = initialSettings.periodComma
+            engine.periodComma = initialSettings.periodComma
             engine.holdSpaceDictates = initialSettings.holdSpaceDictates
             syncEmojiShortcodes()
             hidesWordSuggestions = initialSettings.hideWordSuggestions

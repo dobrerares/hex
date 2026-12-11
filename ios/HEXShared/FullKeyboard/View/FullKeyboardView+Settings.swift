@@ -173,16 +173,14 @@ extension FullKeyboardView {
             engine.deletesSwipedWordsLetterByLetter = kbSettings.deletesSwipedWordsLetterByLetter
             engine.quickAccentsEnabled = kbSettings.quickAccents
             engine.periodPunctuation = kbSettings.periodPunctuation || kbSettings.periodComma
-            AccentCatalog.periodComma = kbSettings.periodComma
+            engine.periodComma = kbSettings.periodComma
             engine.gboardDelete = kbSettings.gboardDelete
             let steadyBar = kbSettings.steadySuggestionBar
-            if KeyboardStripView.steadyBar != steadyBar || KeyboardMetrics.keepsStripHeight != steadyBar {
-                KeyboardStripView.steadyBar = steadyBar
-                KeyboardMetrics.keepsStripHeight = steadyBar
-                engine.rebuildLayout(cause: "steady_bar")
-                stripView.setNeedsLayout()
+            if engine.steadyBar != steadyBar {
+                engine.steadyBar = steadyBar
                 setNeedsLayout()
             }
+            stripView.steadyBar = steadyBar
             engine.holdSpaceDictates = kbSettings.holdSpaceDictates
             syncEmojiShortcodes()
             let selectionEnabled = kbSettings.twoThumbSelection

@@ -518,7 +518,7 @@ struct FullKeyboardSettings {
 
     /// Settings › Labs › Your tweaks › Comma, ! and ? on a held period (on by default): a held
     /// period on the letters page offers `. , … ! ?`, with upstream's Punctuation on the period
-    /// key or without it (`AccentCatalog.periodComma`).
+    /// key or without it (`AccentCatalog.options(periodComma:)`).
     var periodComma: Bool {
         get { defaults?.object(forKey: Key.periodComma) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.periodComma) }

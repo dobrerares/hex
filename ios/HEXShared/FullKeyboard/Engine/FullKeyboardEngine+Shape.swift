@@ -13,6 +13,10 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var spaceSwipeSwitchesLanguage = true
     /// Settings › Labs › Your tweaks › Gboard delete: a held delete takes whole words sooner.
     var gboardDelete = false
+    /// Settings › Labs › Your tweaks › Comma, ! and ? on a held period (`AccentCatalog.options`).
+    var periodComma = false
+    /// Settings › Labs › Your tweaks › Steady suggestion bar (`KeyboardMetrics.keepsStripHeight`).
+    var steadyBar = false
     /// Settings › Keyboard › Number row height, as a share of a letter row's pitch.
     var numberRowRatio = KeyboardMetrics.numberRowPitchRatio
 
@@ -44,6 +48,16 @@ extension FullKeyboardEngine {
     var gboardDelete: Bool {
         get { shape.gboardDelete }
         set { shape.gboardDelete = newValue }
+    }
+
+    var periodComma: Bool {
+        get { shape.periodComma }
+        set { shape.periodComma = newValue }
+    }
+
+    var steadyBar: Bool {
+        get { shape.steadyBar }
+        set { shape.steadyBar = newValue }
     }
 
     var numberRowRatio: CGFloat {

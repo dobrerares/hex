@@ -295,11 +295,10 @@ final class KeyboardFeelSettingsTests: XCTestCase {
 final class YourTweaksTests: XCTestCase {
     /// Comma, ! and ? on a held period: the comma right after the period, then upstream's list.
     func testAHeldPeriodOffersCommaExclamationAndQuestion() {
-        defer { AccentCatalog.periodComma = false }
-        AccentCatalog.periodComma = true
-        XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false, periodPunctuation: true), [".", ",", "…", "!", "?"])
-        XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false), [".", "…"], "the 123 page's period keeps Apple's list")
-        AccentCatalog.periodComma = false
+        XCTAssertEqual(
+            AccentCatalog.options(for: ".", uppercase: false, periodPunctuation: true, periodComma: true), [".", ",", "…", "!", "?"]
+        )
+        XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false, periodComma: true), [".", "…"], "the 123 page's period keeps Apple's list")
         XCTAssertEqual(AccentCatalog.options(for: ".", uppercase: false, periodPunctuation: true), [".", "…", "!", "?"], "upstream's lab alone")
     }
 
@@ -319,16 +318,18 @@ final class YourTweaksTests: XCTestCase {
     /// Steady suggestion bar: where iOS gives less height, the keys give way and Apple's bar
     /// keeps its height; off, the bar gives up its room first, as upstream's does.
     func testTheSteadyBarKeepsItsHeightWhenRoomIsShort() {
-        defer { KeyboardMetrics.keepsStripHeight = false }
-        let full = KeyboardMetrics.portrait.withAppleBar(turned: false)
+        var full = KeyboardMetrics.portrait.withAppleBar(turned: false)
         let short = full.totalHeight - 6
-        KeyboardMetrics.keepsStripHeight = false
         XCTAssertLessThan(full.fitted(toHeight: short).stripHeight, full.stripHeight)
-        KeyboardMetrics.keepsStripHeight = true
+        full.keepsStripHeight = true
         let steady = full.fitted(toHeight: short)
         XCTAssertEqual(steady.stripHeight, full.stripHeight)
         XCTAssertLessThan(steady.keyHeight, full.keyHeight)
         XCTAssertEqual(steady.totalHeight, short, accuracy: 0.5)
+        let base = KeyboardLayout(width: 402)
+        let layout = KeyboardLayout(width: 402, steadyBar: true, availableHeight: base.totalHeight - 6)
+        XCTAssertEqual(layout.metrics.stripHeight, base.metrics.stripHeight, "through the layout too")
+        XCTAssertEqual(layout.totalHeight, base.totalHeight - 6, accuracy: 0.5)
     }
 
     func testTheNewTweaksDefaults() throws {
