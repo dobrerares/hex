@@ -1,6 +1,6 @@
 name: iOS sideload IPA
 
-# Personal build: an unsigned Release IPA of Hex Mobile (HEX.app with the keyboard and the
+# Personal build: an ad hoc-signed Release IPA of Hex Mobile (HEX.app with the keyboard and the
 # widgets extension: the dictation control and Live Activity) for SideStore/AltStore, which
 # sign it on the phone. The iOS unit tests run beside it on a simulator.
 on:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +73,7 @@ jobs:
           retention-days: 14
 
   test:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
