@@ -681,6 +681,16 @@ Known gaps in these languages:
 - The decoder's parameters are tuned on English and Spanish, so French, Polish,
   Romanian and German accuracy is unmeasured. Romanian swipes on its own model
   (`ro.hextm`): ă, â, î, ș and ț are read on their base keys.
+- **Bilingual swipe** (`SwipeTyping+Bilingual.swift`): where bilingual autocorrect has a
+  second language (`KeyboardLanguageList.partner`) that swipes too, a stroke is read by
+  both languages' decoders on the keys as drawn, as Gboard's multilingual mode mixes its
+  chosen languages' models ("Writing Across the World's Languages", 2019, §5.3). A word's
+  language cost becomes -ln(share · P in the keys' language + (1 − share) · P in the
+  other), its gesture cost unchanged; a word both read keeps the cheaper gesture. The
+  second language's share is 0.4 with no words before, moves 0.12 for each of the last
+  words only one language leans to (`AutocorrectEngine.languageLean`), and stays within
+  0.1 to 0.9. The preview reads both too. English with Română: "multumesc" swiped on
+  English's keys reads "mulțumesc".
 
 ## Record typing logs (Settings › Privacy › Advanced › Record typing logs)
 
