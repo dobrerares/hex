@@ -340,6 +340,7 @@ final class YourTweaksTests: XCTestCase {
         XCTAssertTrue(settings.gboardDelete)
         XCTAssertTrue(settings.periodComma)
         XCTAssertTrue(settings.steadySuggestionBar)
+        XCTAssertTrue(settings.bilingualSpaceLabel)
         XCTAssertEqual(settings.autocorrectStrength, 0.5, accuracy: 1e-9)
         settings.autocorrectStrength = 4
         XCTAssertEqual(settings.autocorrectStrength, 1, accuracy: 1e-9)

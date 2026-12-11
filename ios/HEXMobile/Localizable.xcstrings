@@ -8507,6 +8507,26 @@
         }
       }
     },
+    "Both languages on the space bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空格键上显示两种语言"
+          }
+        }
+      }
+    },
+    "While typing two languages at once, the space bar shows both, like EN · RO" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时输入两种语言时，空格键会显示两者，例如 EN · RO"
+          }
+        }
+      }
+    },
     "Steady suggestion bar" : {
       "localizations" : {
         "zh-Hans" : {

@@ -19,6 +19,9 @@ final class KeyboardKeyPlaneView: UIView {
     /// or more ("Français"), else the dictation language's name ("English", "Norsk"), with
     /// the language dictations paste in while they're translated ("Español → English").
     var spaceLabel: String? { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
+    /// Drawn instead of `spaceLabel` while bilingual autocorrect types two languages at once:
+    /// both, the current one first ("EN · RO"; Settings › Labs › Your tweaks).
+    var spaceBilingualLabel: String? { didSet { if spaceBilingualLabel != oldValue { setNeedsDisplay() } } }
     /// A key just let go whose pop-up is still up: drawn held a moment longer, with it.
     var lingeringKind: KeyKind? { didSet { if lingeringKind != oldValue { invalidateChanges() } } }
     /// Called on every key going down, for clicks and haptics.
@@ -160,9 +163,9 @@ final class KeyboardKeyPlaneView: UIView {
                 let fill = pressed.contains(.space) && !hideGlyphs ? palette.spaceHeldFill : palette.keyFill
                 // With the Hex key inside it (Compact keyboard), one keycap under both.
                 context.fillKeycap(pixelAligned(layout.spaceKeycap(for: key)), fill: fill, shadow: palette.keyShadow, radius: radius)
-                guard showGlyphs(), let spaceLabel else { continue }
+                guard showGlyphs(), let spaceText = spaceBilingualLabel ?? spaceLabel else { continue }
                 drawText(
-                    spaceLabel,
+                    spaceText,
                     in: labelFrame,
                     font: .systemFont(ofSize: isLandscape ? 13 : 14.5, weight: .regular),
                     color: palette.keyTextMuted

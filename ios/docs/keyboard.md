@@ -1214,7 +1214,11 @@ keeps its 44 pt, `KeyboardMetrics.keepsStripHeight`, and where one suggestion ne
 to fit all three take it, `KeyboardStripView.steadyBar`) and **Autocorrect strength**
 (`experiments.autocorrectStrength`, 0 to 1, 0.5 until changed: Spatial autocorrect's replacement
 margins, `autoMargin` 2 and `validMargin` 7 nats, times 1.5 at Careful through 0.6 at Bold,
-`TypingDecoder+Strength.swift`). Below the switches, a second card lists the fork's changes
+`TypingDecoder+Strength.swift`), and **Both languages on the space bar**
+(`experiments.bilingualSpaceLabel`: while bilingual autocorrect has a partner language, the space
+bar reads "EN · RO", the language typing first, `KeyboardKeyPlaneView.spaceBilingualLabel`; off, it
+names only the current one). Compact keyboard's strip clips to its 0 pt frame, so its words don't
+draw on the keyboard's top edge. Below the switches, a second card lists the fork's changes
 that have no switch, each with where it's set or that it's always on: the Gboard word models
 (English and Romanian), the number row on by default with its height in Settings › Keyboard,
 Comma and period keys on by default, the Hex menu's Keyboard language row, and shared settings

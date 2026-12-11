@@ -417,6 +417,14 @@ struct ExperimentsSettingsPage: View {
 
             SettingsDivider()
 
+            SettingsToggleRow(
+                title: String(localized: "Both languages on the space bar"),
+                detail: String(localized: "While typing two languages at once, the space bar shows both, like EN · RO"),
+                isOn: keyboardBinding(\.bilingualSpaceLabel)
+            )
+
+            SettingsDivider()
+
             AutocorrectStrengthRow(revision: $revision)
         }
 

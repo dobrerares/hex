@@ -56,6 +56,15 @@ extension FullKeyboardView {
         syncNumberRow()
     }
 
+    /// The space bar's two languages while bilingual autocorrect types both ("EN · RO", the
+    /// current one first), with Settings › Labs › Your tweaks › Both languages on the space bar;
+    /// otherwise nil, and the space bar keeps its one name.
+    func bilingualSpaceLabel() -> String? {
+        guard languages.switches, let partner = engine.partnerLanguage,
+              FullKeyboardSettings().bilingualSpaceLabel else { return nil }
+        return "\(engine.language.baseLanguage.uppercased()) · \(partner.baseLanguage.uppercased())"
+    }
+
     /// Compact keyboard's strip comes back while dictation, the emoji panel or the clipboard
     /// shows (they live in it), at the same height: the keys make room
     /// (`KeyboardMetrics.fitted(toHeight:)`).
@@ -181,6 +190,7 @@ extension FullKeyboardView {
                 setNeedsLayout()
             }
             stripView.steadyBar = steadyBar
+            plane.spaceBilingualLabel = bilingualSpaceLabel()
             engine.holdSpaceDictates = kbSettings.holdSpaceDictates
             syncEmojiShortcodes()
             let selectionEnabled = kbSettings.twoThumbSelection
