@@ -151,6 +151,7 @@ struct FullKeyboardSettings {
         static let compactKeyboard = "settings.keyboardCompact"
         static let spaceSwipeSwitchesLanguage = "settings.keyboardSpaceSwipeSwitchesLanguage"
         static let compactKeyboardMenu = "experiments.compactKeyboard"
+        static let numberRowHeight = "settings.keyboardNumberRowHeight"
         static let hapticFeelPad = "experiments.hapticFeelPad"
         static let bilingualSwipe = "experiments.bilingualSwipe"
         static let romanianSpatialAutocorrect = "experiments.romanianSpatialAutocorrect"
@@ -476,6 +477,17 @@ struct FullKeyboardSettings {
     var spaceSwipeSwitchesLanguage: Bool {
         get { defaults?.bool(forKey: Key.spaceSwipeSwitchesLanguage) ?? false }
         nonmutating set { defaults?.set(newValue, forKey: Key.spaceSwipeSwitchesLanguage) }
+    }
+
+    /// Settings › Keyboard › Number row height: the number row's pitch as a share of a letter
+    /// row's, 0.6 to 1 (`KeyboardMetrics.numberRowRatioRange`); 0.85 until changed.
+    var numberRowRatio: CGFloat {
+        get {
+            let stored = (defaults?.object(forKey: Key.numberRowHeight) as? Double).map { CGFloat($0) }
+            let ratio = stored ?? KeyboardMetrics.numberRowPitchRatio
+            return min(max(ratio, KeyboardMetrics.numberRowRatioRange.lowerBound), KeyboardMetrics.numberRowRatioRange.upperBound)
+        }
+        nonmutating set { defaults?.set(Double(newValue), forKey: Key.numberRowHeight) }
     }
 
     /// Settings › Labs › Compact keyboard (on by default): the Hex menu offers Compact keyboard.

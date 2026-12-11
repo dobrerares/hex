@@ -221,6 +221,12 @@ struct KeyboardSettingsPage: View {
                             detail: String(localized: "Shows 1 to 0 above the letters"),
                             isOn: binding(\.numberRow)
                         )
+
+                        let showsNumberRow = { _ = revision; return settings.numberRow }()
+                        if showsNumberRow {
+                            SettingsDivider()
+                            NumberRowHeightRow(revision: $revision)
+                        }
                     }
                 }
             }
@@ -394,5 +400,48 @@ struct KeyboardSettingsPage: View {
             emojiHistoryEmpty = EmojiUsageStore().isEmpty
             revision += 1
         }
+    }
+}
+
+/// Settings › Keyboard › Number row height: the number row's pitch as a share of a letter
+/// row's, from a little over half (0.6) to a whole row, saved as the slider lets go.
+private struct NumberRowHeightRow: View {
+    @Binding var revision: Int
+    @State private var dragging: Double?
+
+    private var stored: Double { _ = revision; return Double(FullKeyboardSettings().numberRowRatio) }
+
+    var body: some View {
+        let range = KeyboardMetrics.numberRowRatioRange
+        let value = dragging ?? stored
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "Number row height"))
+                    .font(.body)
+                    .foregroundStyle(HexTheme.textBase)
+                Spacer(minLength: 8)
+                Text(value.formatted(.percent.precision(.fractionLength(0))))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(HexTheme.textMuted)
+            }
+            Slider(
+                value: Binding(get: { value }, set: { dragging = $0 }),
+                in: Double(range.lowerBound)...Double(range.upperBound),
+                step: 0.05
+            ) { editing in
+                guard !editing, let chosen = dragging else { return }
+                FullKeyboardSettings().numberRowRatio = CGFloat(chosen)
+                dragging = nil
+                revision += 1
+            }
+            .tint(HexTheme.success)
+            .accessibilityLabel(String(localized: "Number row height"))
+            .accessibilityValue(String(localized: "\(value.formatted(.percent.precision(.fractionLength(0)))) of a letter row"))
+            Text(String(localized: "Of a letter row's height"))
+                .font(.caption)
+                .foregroundStyle(HexTheme.textFaint)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }

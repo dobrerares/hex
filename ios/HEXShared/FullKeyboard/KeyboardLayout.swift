@@ -413,7 +413,8 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         numberRow: Bool = false,
         joinsUnfoldedKeyboard: Bool = false,
         gboard: Bool = false,
-        compact: Bool = false
+        compact: Bool = false,
+        numberRowRatio: CGFloat = numberRowPitchRatio
     ) -> KeyboardMetrics {
         var rows = letterRows(
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset,
@@ -421,7 +422,7 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
         )
         if gboard, pad == nil, posture == .phone { rows = rows.gboarded(orientation, phoneSize: phoneSize) }
         if compact, pad == nil, posture == .phone { return rows.compacted() }
-        return numberRow && pad == nil ? rows.withNumberRow() : rows
+        return numberRow && pad == nil ? rows.withNumberRow(ratio: numberRowRatio) : rows
     }
 
     /// The number row's pitch as a share of the letter rows': Apple's iPhone keyboard has no
@@ -431,12 +432,17 @@ nonisolated struct KeyboardMetrics: Equatable, Sendable {
     /// turned. Each key's touch target still runs from the strip's gap to half the gap below
     /// (48.4 pt tall on the 17 Pro), above Apple's 44 pt minimum.
     static let numberRowPitchRatio: CGFloat = 0.85
+    /// Settings › Keyboard › Number row height's range: from a little over half a letter row
+    /// (keycaps about 21 pt on the 17 Pro) to a whole one.
+    static let numberRowRatioRange: ClosedRange<CGFloat> = 0.6...1
 
-    /// These metrics with the number row above row 1: the keyboard grows upward by its pitch,
-    /// and everything from row 1 down stays where it was.
-    func withNumberRow() -> KeyboardMetrics {
+    /// These metrics with the number row above row 1, `ratio` of a letter row's pitch
+    /// (Settings › Keyboard › Number row height): the keyboard grows upward by its pitch, and
+    /// everything from row 1 down stays where it was.
+    func withNumberRow(ratio: CGFloat = numberRowPitchRatio) -> KeyboardMetrics {
         var m = self
-        m.numberRowHeight = Self.numberRowPitchRatio * (keyHeight + rowGap) - rowGap
+        let ratio = min(max(ratio, Self.numberRowRatioRange.lowerBound), Self.numberRowRatioRange.upperBound)
+        m.numberRowHeight = ratio * (keyHeight + rowGap) - rowGap
         return m
     }
 
@@ -696,6 +702,7 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         noCommaKey: Bool = false,
         gboard: Bool = false,
         compact: Bool = false,
+        numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio,
         availableHeight: CGFloat? = nil
     ) {
         self.width = width
@@ -729,7 +736,8 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
             orientation, innerWidth: innerWidth, posture: posture, windowInset: windowInset, phoneSize: phoneSize, pad: pad,
             numberRow: numberRow, joinsUnfoldedKeyboard: joinsUnfoldedKeyboard, gboard: gboard,
             // A number pad keeps the strip, where its Hex key is, and fits its keys under it.
-            compact: compact && !field.isNumberPad
+            compact: compact && !field.isNumberPad,
+            numberRowRatio: numberRowRatio
         )
         if let availableHeight { metrics = metrics.fitted(toHeight: availableHeight) }
         self.metrics = metrics
@@ -841,10 +849,12 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         pad: KeyboardPadPlacement? = nil,
         numberRow: Bool = false,
         gboard: Bool = false,
-        compact: Bool = false
+        compact: Bool = false,
+        numberRowRatio: CGFloat = KeyboardMetrics.numberRowPitchRatio
     ) -> CGFloat {
         KeyboardMetrics.for(
-            orientation, posture: posture, phoneSize: phoneSize, pad: pad, numberRow: numberRow, gboard: gboard, compact: compact
+            orientation, posture: posture, phoneSize: phoneSize, pad: pad, numberRow: numberRow, gboard: gboard, compact: compact,
+            numberRowRatio: numberRowRatio
         ).totalHeight
     }
 

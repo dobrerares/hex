@@ -72,13 +72,18 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         }
     }
 
-    /// Gboard's keys are taller than Apple's, with tighter gaps, and the number row stays.
-    func testGboardKeysAreTallerWithTighterGaps() {
+    /// Gboard layout keeps iOS's look: Apple's keycaps, gaps, corners and height, with only
+    /// the rows Gboard's; the number row stays.
+    func testGboardLayoutKeepsApplesLook() {
         let apple = KeyboardLayout(width: 402, numberRow: true)
         let gboard = KeyboardLayout(width: 402, numberRow: true, gboard: true)
-        XCTAssertGreaterThan(gboard.metrics.keyHeight, apple.metrics.keyHeight)
-        XCTAssertLessThan(gboard.metrics.gap, apple.metrics.gap)
-        XCTAssertGreaterThan(gboard.letterWidth, apple.letterWidth)
+        XCTAssertEqual(gboard.metrics.keyHeight, apple.metrics.keyHeight)
+        XCTAssertEqual(gboard.metrics.gap, apple.metrics.gap)
+        XCTAssertEqual(gboard.metrics.side, apple.metrics.side)
+        XCTAssertEqual(gboard.metrics.cornerRadius, apple.metrics.cornerRadius)
+        XCTAssertEqual(gboard.totalHeight, apple.totalHeight, accuracy: 0.001)
+        XCTAssertEqual(gboard.letterWidth, apple.letterWidth, accuracy: 0.001)
+        XCTAssertNotEqual(gboard.key(.shift)?.frame.width, apple.key(.shift)?.frame.width, "Gboard's rows")
         XCTAssertTrue(gboard.hasNumberRow)
         XCTAssertEqual(gboard.metrics.stripArea, apple.metrics.stripArea, accuracy: 0.001, "the strip stays put")
         // The iPad and the Duo keep Apple's rows.
@@ -86,6 +91,33 @@ final class KeyboardLayoutGboardTests: XCTestCase {
         XCTAssertEqual(
             KeyboardLayout(width: 452, posture: .cover, windowInset: 7, gboard: true).keys,
             KeyboardLayout(width: 452, posture: .cover, windowInset: 7).keys
+        )
+    }
+
+    /// Settings › Keyboard › Number row height: the row's pitch as a share of a letter row's,
+    /// from 0.6 to a whole row; every row below it stays put and the keyboard grows by the
+    /// difference.
+    func testTheNumberRowHeightIsAdjustable() {
+        let usual = KeyboardLayout(width: 402, numberRow: true, gboard: true)
+        let whole = KeyboardLayout(width: 402, numberRow: true, gboard: true, numberRowRatio: 1)
+        let low = KeyboardLayout(width: 402, numberRow: true, gboard: true, numberRowRatio: 0.6)
+        let m = usual.metrics
+        XCTAssertEqual(usual.metrics.numberRowHeight, 0.85 * (m.keyHeight + m.rowGap) - m.rowGap, accuracy: 0.001)
+        XCTAssertEqual(whole.metrics.numberRowHeight, m.keyHeight, accuracy: 0.001, "a whole row's keycaps")
+        XCTAssertEqual(low.metrics.numberRowHeight, 0.6 * (m.keyHeight + m.rowGap) - m.rowGap, accuracy: 0.001)
+        XCTAssertEqual(whole.totalHeight - usual.totalHeight, 0.15 * (m.keyHeight + m.rowGap), accuracy: 0.001)
+        XCTAssertEqual(
+            KeyboardLayout(width: 402, numberRow: true, numberRowRatio: 2).metrics.numberRowHeight,
+            whole.metrics.numberRowHeight, accuracy: 0.001, "clamped to a whole row"
+        )
+        for layout in [usual, whole, low] {
+            XCTAssertEqual(
+                layout.key(.character("q"))!.frame.maxY - layout.totalHeight,
+                usual.key(.character("q"))!.frame.maxY - usual.totalHeight, accuracy: 0.001, "row 1 keeps its place from the bottom"
+            )
+        }
+        XCTAssertEqual(
+            KeyboardLayout.height(for: .portrait, numberRow: true, gboard: true, numberRowRatio: 1), whole.totalHeight, accuracy: 0.001
         )
     }
 
@@ -236,6 +268,17 @@ final class KeyboardFeelSettingsTests: XCTestCase {
         for key in ["experiments.compactKeyboard", "experiments.hapticFeelPad", "experiments.romanianSpatialAutocorrect"] {
             XCTAssertEqual(defaults.object(forKey: key) as? Bool, key == "experiments.hapticFeelPad", key)
         }
+    }
+
+    func testTheNumberRowHeightIsKeptWithinItsRange() throws {
+        let (settings, defaults, suite) = try settings()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(settings.numberRowRatio, 0.85, accuracy: 1e-9)
+        settings.numberRowRatio = 0.7
+        XCTAssertEqual(FullKeyboardSettings(defaults: defaults).numberRowRatio, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(defaults.object(forKey: "settings.keyboardNumberRowHeight") as? Double ?? 0, 0.7, accuracy: 1e-9)
+        settings.numberRowRatio = 3
+        XCTAssertEqual(settings.numberRowRatio, 1, accuracy: 1e-9)
     }
 
     func testTheSpaceBarSwipeIsOffByDefault() throws {

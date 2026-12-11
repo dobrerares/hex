@@ -11,6 +11,8 @@ nonisolated struct KeyboardShape: Equatable, Sendable {
     var compactShowsStrip = false
     /// Settings › Labs › Swipe space bar to switch language: off, only the hold moves the cursor.
     var spaceSwipeSwitchesLanguage = true
+    /// Settings › Keyboard › Number row height, as a share of a letter row's pitch.
+    var numberRowRatio = KeyboardMetrics.numberRowPitchRatio
 
     /// Whether the layout drops its strip now.
     var compactNow: Bool { compact && !compactShowsStrip }
@@ -31,6 +33,11 @@ extension FullKeyboardEngine {
     var compactShowsStrip: Bool {
         get { shape.compactShowsStrip }
         set { shape.compactShowsStrip = newValue }
+    }
+
+    var numberRowRatio: CGFloat {
+        get { shape.numberRowRatio }
+        set { shape.numberRowRatio = newValue }
     }
 
     var spaceSwipeSwitchesLanguage: Bool {

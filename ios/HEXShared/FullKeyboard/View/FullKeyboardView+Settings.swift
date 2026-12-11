@@ -31,13 +31,16 @@ extension FullKeyboardView {
             plane.setNeedsDisplay()
         }
         let shows = settings.numberRow, gboard = settings.gboardLayout, compact = settings.compactKeyboardActive
-        guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact else { return }
+        let rowRatio = settings.numberRowRatio
+        guard engine.showsNumberRow != shows || engine.gboardLayout != gboard || engine.compact != compact
+            || engine.numberRowRatio != rowRatio else { return }
         plane.cancelAllTouches()
         dismissStyleMenu()
         engine.performBatchUpdates {
             engine.showsNumberRow = shows
             engine.gboardLayout = gboard
             engine.compact = compact
+            engine.numberRowRatio = rowRatio
         }
         setNeedsLayout()
         onPreferredHeightChange?()

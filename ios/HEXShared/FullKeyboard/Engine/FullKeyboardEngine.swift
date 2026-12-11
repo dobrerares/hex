@@ -1490,7 +1490,7 @@ final class FullKeyboardEngine {
             joinsUnfoldedKeyboard: joinsUnfoldedKeyboard,
             dvorakPunctuation: dvorakPunctuation,
             commaPeriodKeys: commaPeriodKeys,
-            noCommaKey: noCommaKey, gboard: shape.gboard, compact: shape.compactNow,
+            noCommaKey: noCommaKey, gboard: shape.gboard, compact: shape.compactNow, numberRowRatio: shape.numberRowRatio,
             availableHeight: availableHeight
         )
         autocorrect.setKeys(layout.language, letters: layout.letters)

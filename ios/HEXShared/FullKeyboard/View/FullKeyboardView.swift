@@ -414,7 +414,7 @@ final class FullKeyboardView: UIView {
     private var keysHeight: CGFloat {
         KeyboardLayout.height(
             for: orientation, posture: engine.posture, phoneSize: engine.phoneSize, pad: engine.pad, numberRow: engine.hasNumberRow,
-            gboard: engine.gboardLayout, compact: engine.compact
+            gboard: engine.gboardLayout, compact: engine.compact, numberRowRatio: engine.numberRowRatio
         )
     }
 

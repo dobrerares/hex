@@ -8266,6 +8266,36 @@
           }
         }
       }
+    },
+    "Number row height" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数字行高度"
+          }
+        }
+      }
+    },
+    "%@ of a letter row" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字母行的 %@"
+          }
+        }
+      }
+    },
+    "Of a letter row's height" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相对于字母行的高度"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
