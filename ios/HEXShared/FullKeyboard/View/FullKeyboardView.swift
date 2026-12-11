@@ -604,6 +604,7 @@ final class FullKeyboardView: UIView {
     /// Access, the dictation language's.
     private func refreshSpaceLabel() {
         plane.spaceLabel = languages.spaceLabel ?? (model.hasFullAccess ? model.languageSummary : nil)
+        plane.spaceBilingualLabel = bilingualSpaceLabel()
     }
 
     /// Fixtures pin where the Hex key sits; otherwise Settings › Keyboard › Hex key.
@@ -745,6 +746,9 @@ final class FullKeyboardView: UIView {
         callout.frame = content
         accentCallout.frame = content
         stripView.frame = layout.stripFrame.offsetBy(dx: 0, dy: lift)
+        // Compact keyboard has no strip: its words would otherwise still draw, squeezed onto
+        // the keyboard's top edge (they centre on a 0 pt strip's middle).
+        stripView.clipsToBounds = layout.stripFrame.height < 1
         selectionStrip.frame = stripView.frame
         stripView.slotFrames = layout.stripSlotFrames.map { $0.offsetBy(dx: -layout.stripFrame.minX, dy: -layout.stripFrame.minY) }
         stripView.pillInset = layout.metrics.stripInset

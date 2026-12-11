@@ -156,6 +156,7 @@ struct FullKeyboardSettings {
         static let gboardDelete = "experiments.gboardDelete"
         static let autocorrectStrength = "experiments.autocorrectStrength"
         static let steadySuggestionBar = "experiments.steadySuggestionBar"
+        static let bilingualSpaceLabel = "experiments.bilingualSpaceLabel"
         static let hapticFeelPad = "experiments.hapticFeelPad"
         static let bilingualSwipe = "experiments.bilingualSwipe"
         static let romanianSpatialAutocorrect = "experiments.romanianSpatialAutocorrect"
@@ -500,6 +501,14 @@ struct FullKeyboardSettings {
     var steadySuggestionBar: Bool {
         get { defaults?.object(forKey: Key.steadySuggestionBar) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.steadySuggestionBar) }
+    }
+
+    /// Settings › Labs › Your tweaks › Both languages on the space bar: while bilingual
+    /// autocorrect types two languages at once, the space bar names both ("EN · RO", the one
+    /// typing first) rather than only the current one (`KeyboardKeyPlaneView.spaceBilingualLabel`).
+    var bilingualSpaceLabel: Bool {
+        get { defaults?.object(forKey: Key.bilingualSpaceLabel) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.bilingualSpaceLabel) }
     }
 
     /// Settings › Labs › Your tweaks › Autocorrect strength, 0 (Careful) to 1 (Bold); 0.5, the
