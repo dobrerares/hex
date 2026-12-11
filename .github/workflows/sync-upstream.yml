@@ -1,0 +1,37 @@
+name: Sync upstream
+
+# Daily: merges the original repository's dev (anomalyco/hex) into this fork's dev with
+# GitHub's own Sync fork (merge-upstream). It fast-forwards when dev has nothing of its own,
+# merges when it has, and fails, with the reason in the run's summary, when the two conflict
+# or the token can't push the change; GitHub emails the failure.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Merge upstream dev into dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if result=$(gh api -X POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=dev 2>&1); then
+            echo "Synced: $result" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "Upstream sync failed: $result"
+              echo
+              echo "A conflict needs a manual merge: git fetch https://github.com/anomalyco/hex dev && git merge FETCH_HEAD."
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
