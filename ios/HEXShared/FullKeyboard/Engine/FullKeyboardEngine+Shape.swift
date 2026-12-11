@@ -1,0 +1,33 @@
+import Foundation
+
+/// The keyboard's shape beyond Apple's rows: Settings › Keyboard › Gboard layout
+/// (`KeyboardMetrics.gboarded`) and the Hex menu's Compact keyboard (no strip or number row,
+/// the Hex key in the space bar; `KeyboardMetrics.compacted`), whose strip comes back while
+/// dictation or a panel needs it (`compactShowsStrip`). `FullKeyboardEngine.shape` holds it and
+/// rebuilds the layout when it changes.
+nonisolated struct KeyboardShape: Equatable, Sendable {
+    var gboard = false
+    var compact = false
+    var compactShowsStrip = false
+
+    /// Whether the layout drops its strip now.
+    var compactNow: Bool { compact && !compactShowsStrip }
+}
+
+@MainActor
+extension FullKeyboardEngine {
+    var gboardLayout: Bool {
+        get { shape.gboard }
+        set { shape.gboard = newValue }
+    }
+
+    var compact: Bool {
+        get { shape.compact }
+        set { shape.compact = newValue }
+    }
+
+    var compactShowsStrip: Bool {
+        get { shape.compactShowsStrip }
+        set { shape.compactShowsStrip = newValue }
+    }
+}
