@@ -154,6 +154,7 @@ final class KeyboardLayoutGboardTests: XCTestCase {
     }
 
     /// Gboard layout is on by default; Compact keyboard is off.
+    @MainActor
     func testGboardLayoutIsOnAndCompactOffByDefault() throws {
         let suite = "KeyboardLayoutGboardTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
