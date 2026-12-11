@@ -105,6 +105,8 @@ struct FullKeyboardSettings {
         static let hideWordSuggestions = "experiments.hideWordSuggestions"
         static let hexKeyOnLeft = "settings.keyboardHexKeyLeft"
         static let numberRow = "settings.keyboardNumberRow"
+        static let gboardLayout = "settings.keyboardGboardLayout"
+        static let compactKeyboard = "settings.keyboardCompact"
         static let keyFlicks = "settings.keyboardKeyFlicks"
         static let dictationBarAutoStart = "settings.dictationBarAutoStart"
         static let joinKeyboardWhenUnfolded = "experiments.joinKeyboardWhenUnfolded"
@@ -389,6 +391,21 @@ struct FullKeyboardSettings {
     var numberRow: Bool {
         get { defaults?.object(forKey: Key.numberRow) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.numberRow) }
+    }
+
+    /// Settings › Keyboard › Gboard layout: an iPhone's keys in Gboard's proportions (taller
+    /// keycaps, tighter gaps, shift, delete, 123 and return a pitch and a half wide;
+    /// `KeyboardMetrics.gboarded`) rather than Apple's. On by default.
+    var gboardLayout: Bool {
+        get { defaults?.object(forKey: Key.gboardLayout) as? Bool ?? true }
+        nonmutating set { defaults?.set(newValue, forKey: Key.gboardLayout) }
+    }
+
+    /// The Hex menu's Compact keyboard: on an iPhone, no suggestion strip and no number row,
+    /// and the Hex key inside the space bar (`KeyboardMetrics.compacted`). Off by default.
+    var compactKeyboard: Bool {
+        get { defaults?.bool(forKey: Key.compactKeyboard) ?? false }
+        nonmutating set { defaults?.set(newValue, forKey: Key.compactKeyboard) }
     }
 
     /// Settings › Keyboard › Key flicks (iPad): pulling a docked iPad key down types the

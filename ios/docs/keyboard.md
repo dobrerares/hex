@@ -1128,6 +1128,26 @@ for now: its docked keyboards would need Apple's own number row on the 13-inch a
 above the strip on the others. There the switch is hidden (Hex is an iPhone app, so the page
 reads the device's model, not its idiom), and Key flicks takes its place.
 
+## Gboard layout and Compact keyboard (full keyboard)
+
+Settings › Keyboard › Gboard layout (on by default, `settings.keyboardGboardLayout`, App
+Group) draws an iPhone's keys in Gboard's (Android) proportions instead of Apple's
+(`KeyboardMetrics.gboarded`, `KeyboardLayout+Gboard.swift`): 45 pt keycaps on a 54 pt row
+pitch (43 pt on a Home-button iPhone, 48 pt on a Plus or Pro Max, 34 pt turned), 5 pt gaps,
+3 pt side margins and 6 pt corners. Shift, delete, 123 and return are a pitch and a half wide,
+so row 3's seven letters sit on rows 1 and 2's columns (z under s). Every other bottom-row key
+(the globe, emoji, a Hex key beside space, and Comma and period keys' comma and period) is a
+letter wide. The strip, the room under row 4 and the number row's share of a row stay as
+they are, so only the keys change. The iPad and the Duo keep Apple's rows.
+
+The Hex menu's Compact keyboard row (drag off the Hex key; `settings.keyboardCompact`, off by
+default, iPhone only) drops the suggestion strip and the number row and puts the Hex key in
+the space bar's trailing end, a letter wide, drawn as one keycap with it
+(`KeyboardLayout+Compact.swift`). Tap, hold and drag work on it as they do on the strip's Hex
+key. Dictation, the emoji panel and the clipboard live in the strip, so it comes back while
+they show, at the compact keyboard's height: the keys shrink to make room
+(`KeyboardMetrics.fitted`). A number pad keeps its strip and Hex key the same way.
+
 ## Web search fields (full keyboard)
 
 A `.webSearch` field (Safari's address bar, and any search field that asks for it) has

@@ -193,7 +193,12 @@ final class FullKeyboardEngine {
     var quickAccentsEnabled = false
     /// Whether the keys have the number row's band: its switch is on and this is an iPhone (the
     /// iPad keeps Apple's rows; `KeyboardMetrics.for`).
-    var hasNumberRow: Bool { showsNumberRow && pad == nil }
+    var hasNumberRow: Bool { showsNumberRow && pad == nil && !compact }
+    /// Settings › Keyboard › Gboard layout, and the Hex menu's Compact keyboard (no strip or number
+    /// row; the Hex key in the space bar), whose strip comes back while `compactShowsStrip`.
+    var gboardLayout = false { didSet { if gboardLayout != oldValue { rebuildLayout(cause: "gboard_layout") } } }
+    var compact = false { didSet { if compact != oldValue { rebuildLayout(cause: "compact") } } }
+    var compactShowsStrip = false { didSet { if compactShowsStrip != oldValue { rebuildLayout(cause: "compact_strip") } } }
     /// The letters, accents and spelling dictionary (Settings › Keyboard › Languages).
     var language: KeyboardLanguage = .english {
         didSet {
@@ -1476,6 +1481,7 @@ final class FullKeyboardEngine {
             joinsUnfoldedKeyboard: joinsUnfoldedKeyboard,
             dvorakPunctuation: dvorakPunctuation,
             commaPeriodKeys: commaPeriodKeys,
+            gboard: gboardLayout, compact: compact && !compactShowsStrip,
             availableHeight: availableHeight
         )
         autocorrect.setKeys(layout.language, letters: layout.letters)

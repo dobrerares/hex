@@ -440,6 +440,7 @@ extension FullKeyboardEngineTests {
     func testTheKeysTakeTheStripsLowerHalfWhileTyping() {
         let view = FullKeyboardView(model: KeyboardViewModel(), target: target)
         view.engine.showsNumberRow = false
+        view.engine.gboardLayout = false
         var clock: TimeInterval = 50
         view.engine.clock = { clock }
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 262)

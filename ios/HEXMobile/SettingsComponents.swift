@@ -456,6 +456,8 @@ enum SettingsSnapshotFixture {
         keyboard.hexKeyOnLeft = args.firstIndex(of: FullKeyboardSettings.hexKeyLaunchArgument)
             .flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } == "left"
         keyboard.numberRow = on
+        keyboard.gboardLayout = on
+        keyboard.compactKeyboard = false
         keyboard.autocorrect = true
         keyboard.spatialAutocorrect = true
         keyboard.germanSpatialAutocorrect = on

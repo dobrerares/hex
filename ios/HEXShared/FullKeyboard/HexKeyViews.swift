@@ -10,6 +10,9 @@ final class HexKeyControl: UIControl {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
     /// Sits in the suggestion strip instead of the bottom row (prototype).
     var inStrip = false { didSet { if inStrip != oldValue { setNeedsDisplay() } } }
+    /// Sits in the space bar's trailing end (Compact keyboard): the space bar draws the keycap
+    /// under both, so only the mark, and a pressed shade, are drawn here.
+    var inSpace = false { didSet { if inSpace != oldValue { setNeedsDisplay() } } }
     var isWarm = false { didSet { if isWarm != oldValue { setNeedsDisplay(); updateAccessibility() } } }
     /// A tap opens Hex to record there (before iOS 26, where the keyboard can't dictate itself).
     var opensHexToDictate = false { didSet { if opensHexToDictate != oldValue { updateAccessibility() } } }
@@ -161,7 +164,12 @@ final class HexKeyControl: UIControl {
         // where the line leaves less room), and so does its pressed chip.
         let markMidY = inStrip ? (markCenterY ?? cap.midY) : cap.midY
         let room = inStrip ? 2 * min(markMidY - cap.minY, cap.maxY - markMidY) : cap.height
-        if !inStrip {
+        if inSpace {
+            if isHighlighted {
+                palette.keyPressedFill.setFill()
+                UIBezierPath(roundedRect: cap.insetBy(dx: 2, dy: 2), cornerRadius: max(0, cornerRadius - 2)).fill()
+            }
+        } else if !inStrip {
             context.fillKeycap(
                 cap,
                 fill: isHighlighted ? palette.keyPressedFill : palette.keyFill,
@@ -175,7 +183,7 @@ final class HexKeyControl: UIControl {
             let chip = CGRect(x: cap.minX, y: markMidY - room / 2, width: cap.width, height: room)
             UIBezierPath(roundedRect: chip, cornerRadius: room / 2).fill()
         }
-        let markSize = Self.markSize(inStrip: inStrip, room: room)
+        let markSize = inSpace ? min(18, room * 0.45) : Self.markSize(inStrip: inStrip, room: room)
         let markRect = CGRect(x: cap.midX - markSize / 2, y: markMidY - markSize / 2, width: markSize, height: markSize)
         if isWarm {
             HexMarkPath.draw(in: context, rect: markRect, color: ink, coreColor: palette.warmCore)
@@ -189,7 +197,7 @@ final class HexKeyControl: UIControl {
     }
 
     /// The mark's colour: a key's label on its keycap, the glass's ink in the strip.
-    private var ink: UIColor { inStrip ? palette.textBase : palette.keyText }
+    private var ink: UIColor { inStrip ? palette.textBase : inSpace ? palette.keyTextMuted : palette.keyText }
 
     /// "EN" in a small capsule at the keycap's top trailing corner, over the mark's edge.
     private func drawTranslationBadge(_ code: String, keycap cap: CGRect, mark: CGRect) {
@@ -614,6 +622,9 @@ final class HexStyleMenuView: UIView {
     var isTranslating = false { didSet { if isTranslating != oldValue { rebuild() } } }
     /// The targets the Translate to page lists; with one or none it has no row.
     var translationTargets: [String] = [] { didSet { if translationTargets != oldValue { rebuild() } } }
+    /// Compact keyboard, on or off; nil hides its row (an iPad, the Duo).
+    var compactKeyboard: Bool? { didSet { if compactKeyboard != oldValue { rebuild() } } }
+    var onCompactToggle: ((Bool) -> Void)?
     var onStyle: ((DictationStyle) -> Void)?
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
@@ -743,6 +754,15 @@ final class HexStyleMenuView: UIView {
                         self?.show(page: .translation)
                     })
                 }
+            }
+            if let compact = compactKeyboard {
+                // A switch, lit with a checkmark while on, as Translate's is.
+                let toggle = makeRow(title: String(localized: "Compact keyboard"), selected: compact, showsTopDivider: true) { [weak self] in
+                    self?.onCompactToggle?(!compact)
+                }
+                toggle.accessibilityValue = compact ? String(localized: "On") : String(localized: "Off")
+                toggle.accessibilityTraits = compact ? [.button, .selected] : .button
+                rows.append(toggle)
             }
             if onOpenHex != nil {
                 rows.append(makeRow(title: String(localized: "Open Hex"), selected: false, showsTopDivider: true) { [weak self] in

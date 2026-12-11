@@ -7736,6 +7736,36 @@
           }
         }
       }
+    },
+    "Gboard layout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gboard 布局"
+          }
+        }
+      }
+    },
+    "Taller keys with wider shift, delete and return" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高的按键，更宽的 Shift、删除和换行键"
+          }
+        }
+      }
+    },
+    "Compact keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紧凑键盘"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
