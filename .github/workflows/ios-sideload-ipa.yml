@@ -1,8 +1,8 @@
 name: iOS sideload IPA
 
-# Personal build: an unsigned Release IPA of Hex Mobile (HEX.app with the keyboard, without
-# the widgets extension) for SideStore/AltStore, which sign it on the phone. The iOS unit
-# tests run beside it on a simulator.
+# Personal build: an unsigned Release IPA of Hex Mobile (HEX.app with the keyboard and the
+# widgets extension: the dictation control and Live Activity) for SideStore/AltStore, which
+# sign it on the phone. The iOS unit tests run beside it on a simulator.
 on:
   push:
     branches: [devin/1796867389-gboard-autocorrect-layout]
@@ -47,9 +47,9 @@ jobs:
         working-directory: ios
         run: |
           app=build/Build/Products/Release-iphoneos/HEX.app
-          # SideStore's free accounts get few app IDs: the keyboard stays, the widgets go.
-          rm -rf "$app/PlugIns/HEXWidgets.appex"
           ls "$app/PlugIns"
+          test -d "$app/PlugIns/HEXKeyboard.appex"
+          test -d "$app/PlugIns/HEXWidgets.appex"
           mkdir -p ipa/Payload
           ditto "$app" ipa/Payload/HEX.app
           (cd ipa && zip -qry "../Hex-${GITHUB_SHA::12}-unsigned.ipa" Payload)
